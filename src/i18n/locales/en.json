@@ -578,6 +578,7 @@
       "to": "To",
       "apply": "Apply",
       "applyHint": "Shows only records between these dates",
+      "saveHint": "Applies this date range to the history",
       "cancel": "Cancel",
       "cancelHint": "Closes without changing the date range",
       "clear": "Clear",

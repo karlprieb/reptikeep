@@ -80,7 +80,11 @@ type DocumentFormSheetProps = {
   document?: AnimalDocument;
 };
 
-function DocumentFormSheet({ animalId, document }: DocumentFormSheetProps) {
+function DocumentFormSheet({
+  animalId,
+  animalName,
+  document,
+}: DocumentFormSheetProps) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const { t } = useTranslation();
@@ -307,6 +311,7 @@ function DocumentFormSheet({ animalId, document }: DocumentFormSheetProps) {
 
       <FormSheetTopBar
         namespace="documents.form"
+        animalName={animalName}
         editing={Boolean(document)}
         saveDisabled={!canSave}
         onCancel={() => router.back()}

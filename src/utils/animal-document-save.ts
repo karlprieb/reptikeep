@@ -1,3 +1,5 @@
+import type { TFunction } from "i18next";
+
 import {
   addDocument,
   newDocumentId,
@@ -6,13 +8,16 @@ import {
 } from "@/state/document";
 import {
   deleteManagedAnimalDocument,
+  DocumentTooLargeError,
   getAnimalDocumentUri,
   importAnimalDocument,
   inspectDocumentSource,
+  MAX_DOCUMENT_BYTES,
   readAnimalDocumentBytes,
   writeAnimalDocument,
   type DocumentExtension,
 } from "@/utils/animal-document-storage";
+import { formatFileSize } from "@/utils/format-number";
 
 export type SaveAnimalDocumentInput = {
   animalId: string;
@@ -94,4 +99,21 @@ export function tryInspectDocumentSource(uri: string) {
   } catch (error) {
     return { error };
   }
+}
+
+export function stripExtension(name: string): string {
+  return name.replace(/\.[^./]+$/, "");
+}
+
+export function describeDocumentError(
+  t: TFunction,
+  error: unknown,
+  keys: { tooLarge: string; unsupported: string },
+): string {
+  return error instanceof DocumentTooLargeError
+    ? t(keys.tooLarge, {
+        limit: formatFileSize(MAX_DOCUMENT_BYTES),
+        size: formatFileSize(error.size),
+      })
+    : t(keys.unsupported);
 }

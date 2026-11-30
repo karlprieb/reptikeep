@@ -20,7 +20,6 @@ import {
   tag,
   textInputAutocapitalization,
 } from "@expo/ui/swift-ui/modifiers";
-import { router } from "expo-router";
 import { View } from "react-native";
 import { useTranslation } from "react-i18next";
 
@@ -31,66 +30,20 @@ import {
   useFormModifiers,
 } from "@/components/form-sheet";
 import { formSheetStyles as styles } from "@/constants/form-sheet-ios";
-import { asEditOf, optionalText, useDraft } from "@/utils/form-sheet-shared";
-import { useFoodTypeSuggestions } from "@/hooks/use-food-type-suggestions";
+import { useFeedingForm } from "@/hooks/use-feeding-form";
 import { useTheme } from "@/hooks/use-theme";
+import { type FeedingActivity } from "@/state/feeding";
 import {
-  feedingStore,
-  createFeedingActivity,
-  type FeedingActivity,
-} from "@/state/feeding";
-import {
-  animalDefaults,
   FEEDING_MEASURES,
   type FeedingMeasure,
-  type LoggingDefaults,
 } from "@/state/logging-defaults";
-import {
-  convertWeightFieldOnUnitChange,
-  gramsToField,
-  WEIGHT_UNITS,
-  type WeightUnit,
-  weightFieldToGrams,
-} from "@/utils/weight-unit";
+import { WEIGHT_UNITS, type WeightUnit } from "@/utils/weight-unit";
 
 type AddFeedingSheetProps = {
   animalId: string;
   animalName: string;
   activity?: FeedingActivity;
 };
-
-type FeedingDraft = {
-  occurredAt: Date;
-  foodType: string;
-  measure: FeedingMeasure;
-  amount: string;
-  weight: string;
-  weightUnit: WeightUnit;
-  frozen: boolean;
-  refused: boolean;
-  notes: string;
-};
-
-function createInitialDraft(
-  activity: FeedingActivity | undefined,
-  defaults: LoggingDefaults,
-): FeedingDraft {
-  return {
-    occurredAt: activity ? new Date(activity.occurredAt) : new Date(),
-    foodType: activity?.foodType ?? "",
-    measure: activity
-      ? activity.weight != null
-        ? "weight"
-        : "amount"
-      : defaults.mealMeasure,
-    amount: activity?.amount ?? "",
-    weight: gramsToField(activity?.weight, defaults.weightUnit),
-    weightUnit: defaults.weightUnit,
-    frozen: activity?.frozen ?? defaults.frozen,
-    refused: activity?.refused ?? false,
-    notes: activity?.notes ?? "",
-  };
-}
 
 export function AddFeedingSheet({
   animalId,
@@ -100,56 +53,30 @@ export function AddFeedingSheet({
   const theme = useTheme();
   const { t } = useTranslation();
   const modifiers = useFormModifiers();
-  const defaults = animalDefaults(animalId);
-  const [draft, updateDraft] = useDraft(() =>
-    createInitialDraft(activity, defaults),
-  );
-  const fields = {
-    foodType: useNativeState(activity?.foodType ?? ""),
-    amount: useNativeState(activity?.amount ?? ""),
-    weight: useNativeState(gramsToField(activity?.weight, defaults.weightUnit)),
-    notes: useNativeState(activity?.notes ?? ""),
-  };
+  const foodType = useNativeState(activity?.foodType ?? "");
   const foodTypeSelection = useNativeState({
     start: (activity?.foodType ?? "").length,
     end: (activity?.foodType ?? "").length,
   });
-  const foodSuggestions = useFoodTypeSuggestions({
+  const {
+    draft,
+    updateDraft,
+    editing,
+    foodSuggestions,
+    invalidWeight,
+    mealFooter,
+    changeWeightUnit,
+    save,
+  } = useFeedingForm({
     animalId,
-    text: fields.foodType,
-    selection: foodTypeSelection,
-    query: draft.foodType,
-    onSelect: (value) => updateDraft({ foodType: value }),
+    activity,
+    foodTypeField: { text: foodType, selection: foodTypeSelection },
   });
-
-  const parsedWeight = weightFieldToGrams(
-    draft.weight,
-    draft.weightUnit,
-    activity?.weight,
-  );
-  const invalidWeight =
-    draft.measure === "weight" &&
-    draft.weight.trim().length > 0 &&
-    parsedWeight === undefined;
-
-  const handleSave = () => {
-    if (invalidWeight) return;
-
-    const record = createFeedingActivity({
-      animalId,
-      occurredAt: draft.occurredAt.toISOString(),
-      foodType: optionalText(draft.foodType),
-      amount:
-        draft.measure === "amount" ? optionalText(draft.amount) : undefined,
-      weight: draft.measure === "weight" ? parsedWeight : undefined,
-      notes: optionalText(draft.notes),
-      frozen: draft.frozen,
-      refused: draft.refused,
-    });
-
-    feedingStore.add(activity ? asEditOf(record, activity) : record);
-
-    router.back();
+  const fields = {
+    foodType,
+    amount: useNativeState(draft.amount),
+    weight: useNativeState(draft.weight),
+    notes: useNativeState(draft.notes),
   };
 
   return (
@@ -157,9 +84,9 @@ export function AddFeedingSheet({
       <FormSheetChrome
         namespace="feedingForm"
         animalName={animalName}
-        editing={Boolean(activity)}
+        editing={editing}
         saveDisabled={invalidWeight}
-        onSave={handleSave}
+        onSave={save}
       />
 
       <View style={[styles.container, { backgroundColor: theme.bg }]}>
@@ -197,16 +124,8 @@ export function AddFeedingSheet({
                 </FormSectionHeader>
               }
               footer={
-                <FormSectionFooter
-                  color={invalidWeight ? theme.danger : undefined}
-                >
-                  {invalidWeight
-                    ? t("feedingForm.invalidWeight")
-                    : t(
-                        draft.measure === "amount"
-                          ? "feedingForm.amountHint"
-                          : "feedingForm.weightHint",
-                      )}
+                <FormSectionFooter color={mealFooter.color}>
+                  {mealFooter.text}
                 </FormSectionFooter>
               }
               modifiers={modifiers.row}
@@ -274,17 +193,9 @@ export function AddFeedingSheet({
                   <Picker
                     label={t("feedingForm.weightUnit")}
                     selection={draft.weightUnit}
-                    onSelectionChange={(value) => {
-                      const weightUnit = value as WeightUnit;
-                      const nextWeight = convertWeightFieldOnUnitChange(
-                        draft.weight,
-                        draft.weightUnit,
-                        weightUnit,
-                        activity?.weight,
-                      );
-                      fields.weight.set(nextWeight);
-                      updateDraft({ weight: nextWeight, weightUnit });
-                    }}
+                    onSelectionChange={(value) =>
+                      fields.weight.set(changeWeightUnit(value as WeightUnit))
+                    }
                     modifiers={[pickerStyle("menu")]}
                   >
                     {WEIGHT_UNITS.map((unit) => (

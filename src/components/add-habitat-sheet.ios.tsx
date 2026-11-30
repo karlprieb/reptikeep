@@ -14,7 +14,6 @@ import {
   lineLimit,
   textInputAutocapitalization,
 } from "@expo/ui/swift-ui/modifiers";
-import { router } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { View } from "react-native";
 
@@ -25,14 +24,10 @@ import {
   useFormModifiers,
 } from "@/components/form-sheet";
 import { formSheetStyles as styles } from "@/constants/form-sheet-ios";
-import { asEditOf, optionalText, useDraft } from "@/utils/form-sheet-shared";
 import { useTheme } from "@/hooks/use-theme";
 import { type CareRoutine } from "@/state/care-schedule";
-import {
-  createHabitatActivity,
-  habitatStore,
-  type HabitatActivity,
-} from "@/state/habitat";
+import { useHabitatForm } from "@/hooks/use-habitat-form";
+import { type HabitatActivity } from "@/state/habitat";
 
 type AddHabitatSheetProps = {
   animalId: string;
@@ -40,25 +35,6 @@ type AddHabitatSheetProps = {
   activity?: HabitatActivity;
   routine?: CareRoutine;
 };
-
-type HabitatDraft = {
-  occurredAt: Date;
-  water: boolean;
-  cleaning: boolean;
-  notes: string;
-};
-
-function createInitialDraft(
-  activity?: HabitatActivity,
-  routine?: CareRoutine,
-): HabitatDraft {
-  return {
-    occurredAt: activity ? new Date(activity.occurredAt) : new Date(),
-    water: activity?.water ?? (routine ? routine === "water" : true),
-    cleaning: activity?.cleaning ?? routine === "cleaning",
-    notes: activity?.notes ?? "",
-  };
-}
 
 export function AddHabitatSheet({
   animalId,
@@ -69,33 +45,21 @@ export function AddHabitatSheet({
   const theme = useTheme();
   const { t } = useTranslation();
   const modifiers = useFormModifiers();
-  const [draft, updateDraft] = useDraft(() =>
-    createInitialDraft(activity, routine),
+  const { draft, updateDraft, editing, upkeepFooter, save } = useHabitatForm(
+    animalId,
+    activity,
+    routine,
   );
   const notesText = useNativeState(activity?.notes ?? "");
-
-  const handleSave = () => {
-    const record = createHabitatActivity({
-      animalId,
-      occurredAt: draft.occurredAt.toISOString(),
-      water: draft.water,
-      cleaning: draft.cleaning,
-      notes: optionalText(draft.notes),
-    });
-
-    habitatStore.add(activity ? asEditOf(record, activity) : record);
-
-    router.back();
-  };
 
   return (
     <>
       <FormSheetChrome
         namespace="habitatForm"
         animalName={animalName}
-        editing={Boolean(activity)}
+        editing={editing}
         saveDisabled={false}
-        onSave={handleSave}
+        onSave={save}
       />
 
       <View style={[styles.container, { backgroundColor: theme.bg }]}>
@@ -130,13 +94,7 @@ export function AddHabitatSheet({
               header={
                 <FormSectionHeader>{t("habitatForm.upkeep")}</FormSectionHeader>
               }
-              footer={
-                <FormSectionFooter>
-                  {draft.water || draft.cleaning
-                    ? t("habitatForm.upkeepHint")
-                    : t("habitatForm.noTaskHint")}
-                </FormSectionFooter>
-              }
+              footer={<FormSectionFooter>{upkeepFooter}</FormSectionFooter>}
               modifiers={modifiers.row}
             >
               <Toggle

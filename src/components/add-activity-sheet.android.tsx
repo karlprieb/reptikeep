@@ -22,7 +22,7 @@ import {
   verticalScroll,
   weight,
 } from "@expo/ui/jetpack-compose/modifiers";
-import { useRef, useState } from "react";
+import { useRef } from "react";
 import { StyleSheet, useWindowDimensions } from "react-native";
 import { useTranslation } from "react-i18next";
 
@@ -34,9 +34,11 @@ import {
   type ActivityType,
 } from "@/constants/theme";
 import { composeTextStyle } from "@/constants/type-font-compose";
+import { useMountedWhileVisible } from "@/hooks/use-mounted-while-visible";
 import { useTheme } from "@/hooks/use-theme";
 import type { MedicalKind } from "@/state/medical";
 import {
+  addSheetCopy,
   cardKey,
   cardRows,
   cardsFor,
@@ -77,13 +79,13 @@ export function AddActivitySheet({
   const theme = useTheme();
   const { t } = useTranslation();
   const { width, fontScale } = useWindowDimensions();
-  const [mounted, setMounted] = useState(visible);
+  const [mounted, unmount] = useMountedWhileVisible(visible);
   const sheetRef = useRef<ModalBottomSheetRef>(null);
-  if (visible && !mounted) setMounted(true);
+  const copy = addSheetCopy(t, step, animalName);
 
   const finishClosing = () => {
     void sheetRef.current?.hide().then(() => {
-      setMounted(false);
+      unmount();
       onDismiss?.();
     });
   };
@@ -95,7 +97,7 @@ export function AddActivitySheet({
 
   const handlePick = (type: ActivityType, kind?: MedicalKind) => {
     onPick(type, kind);
-    finishClosing();
+    requestClose();
   };
 
   if (!mounted) return null;
@@ -133,22 +135,13 @@ export function AddActivitySheet({
               modifiers={[weight(1)]}
             >
               <Text style={composeTextStyle("title")} color={theme.text}>
-                {t(
-                  step === "health"
-                    ? "addRecord.healthTitle"
-                    : "addRecord.title",
-                )}
+                {copy.title}
               </Text>
               <Text
                 style={composeTextStyle("bodyL")}
                 color={theme.textSecondary}
               >
-                {t(
-                  step === "health"
-                    ? "addRecord.healthPrompt"
-                    : "addRecord.prompt",
-                  { animalName },
-                )}
+                {copy.prompt}
               </Text>
             </Column>
 

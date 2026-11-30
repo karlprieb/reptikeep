@@ -4,6 +4,7 @@ import {
   daysSince,
   formatAbsoluteDate,
   formatAbsoluteTime,
+  formatDateTime,
   fromCalendarDate,
   fromUtcMidnight,
   relativeYearsMonths,
@@ -245,5 +246,13 @@ describe("fromUtcMidnight", () => {
     expect(local.getMonth()).toBe(7);
     expect(local.getDate()).toBe(24);
     expect(local.getHours()).toBe(0);
+  });
+});
+
+describe("formatDateTime", () => {
+  it("joins the local calendar day and clock time", () => {
+    expect(formatDateTime(new Date(2025, 0, 5, 21, 7))).toBe(
+      "Jan 5, 2025 · 9:07 PM",
+    );
   });
 });

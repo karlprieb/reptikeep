@@ -17,12 +17,7 @@ import {
 import { useTranslation } from "react-i18next";
 
 import { useTheme } from "@/hooks/use-theme";
-import { SCHEDULE_FREQUENCIES } from "@/state/care-schedule";
-import {
-  SCHEDULE_INHERIT,
-  SCHEDULE_OFF,
-  type ScheduleSelection,
-} from "@/utils/schedule";
+import { type ScheduleSelection, scheduleOptionRows } from "@/utils/schedule";
 
 type ScheduleFieldsProps = {
   subject: string;
@@ -54,16 +49,7 @@ export function ScheduleFields({
   const frequencyLabel = t("schedule.frequency.label");
   const daysLabel = t("schedule.customDays");
 
-  const rows = [
-    ...(inheritedLabel
-      ? [{ key: SCHEDULE_INHERIT, text: inheritedLabel }]
-      : []),
-    ...(offLabel ? [{ key: SCHEDULE_OFF, text: offLabel }] : []),
-    ...SCHEDULE_FREQUENCIES.map((frequency) => ({
-      key: frequency,
-      text: t(`schedule.frequency.${frequency}`),
-    })),
-  ];
+  const rows = scheduleOptionRows(t, selection, { inheritedLabel, offLabel });
 
   return (
     <>
@@ -81,8 +67,8 @@ export function ScheduleFields({
         ]}
       >
         {rows.map((row) => (
-          <Text key={row.key} modifiers={[tag(row.key)]}>
-            {row.text}
+          <Text key={row.value} modifiers={[tag(row.value)]}>
+            {row.label}
           </Text>
         ))}
       </Picker>

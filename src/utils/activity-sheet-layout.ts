@@ -1,3 +1,5 @@
+import type { TFunction } from "i18next";
+
 import {
   StackAboveFontScale,
   Spacing,
@@ -67,6 +69,20 @@ export const HEALTH_CARDS: ActivityCard[] = [
     descriptionKey: "addRecord.medicalNote.description",
   },
 ];
+
+export function addSheetCopy(
+  t: TFunction,
+  step: AddSheetStep,
+  animalName: string,
+): { title: string; prompt: string } {
+  const health = step === "health";
+  return {
+    title: t(health ? "addRecord.healthTitle" : "addRecord.title"),
+    prompt: t(health ? "addRecord.healthPrompt" : "addRecord.prompt", {
+      animalName,
+    }),
+  };
+}
 
 export const cardsFor = (step: AddSheetStep) =>
   step === "health" ? HEALTH_CARDS : ACTIVITY_CARDS;

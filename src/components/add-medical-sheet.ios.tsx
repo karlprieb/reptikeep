@@ -18,12 +18,8 @@ import {
   tag,
   textInputAutocapitalization,
 } from "@expo/ui/swift-ui/modifiers";
-import { useValue } from "@legendapp/state/react";
-import * as DocumentPicker from "expo-document-picker";
-import { router } from "expo-router";
-import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Alert, View } from "react-native";
+import { View } from "react-native";
 
 import {
   FormSectionFooter,
@@ -32,24 +28,10 @@ import {
   useFormModifiers,
 } from "@/components/form-sheet";
 import { formSheetStyles as styles } from "@/constants/form-sheet-ios";
-import { asEditOf, optionalText, useDraft } from "@/utils/form-sheet-shared";
-import { useFeedingLink } from "@/hooks/use-feeding-link";
 import { REGURGITATION_WINDOW_DAYS } from "@/utils/regurgitation";
+import { type MedicalActivity, type MedicalKind } from "@/state/medical";
+import { useMedicalForm } from "@/hooks/use-medical-form";
 import { useTheme } from "@/hooks/use-theme";
-import {
-  createMedicalActivity,
-  type MedicalKind,
-  saveMedicalActivity,
-  type MedicalActivity,
-  type PendingMedicalDocument,
-} from "@/state/medical";
-import { documents$, documentsForActivity } from "@/state/document";
-import {
-  DocumentTooLargeError,
-  inspectDocumentSource,
-  MAX_DOCUMENT_BYTES,
-} from "@/utils/animal-document-storage";
-import { formatFileSize } from "@/utils/format-number";
 
 type AddMedicalSheetProps = {
   animalId: string;
@@ -58,19 +40,6 @@ type AddMedicalSheetProps = {
   kind?: MedicalKind;
   feedingId?: string;
 };
-
-type MedicalDraft = { occurredAt: Date; summary: string; notes: string };
-
-function initialDraft(
-  initialSummary: string,
-  activity?: MedicalActivity,
-): MedicalDraft {
-  return {
-    occurredAt: activity ? new Date(activity.occurredAt) : new Date(),
-    summary: initialSummary,
-    notes: activity?.notes ?? "",
-  };
-}
 
 export function AddMedicalSheet({
   animalId,
@@ -82,112 +51,26 @@ export function AddMedicalSheet({
   const theme = useTheme();
   const { t } = useTranslation();
   const modifiers = useFormModifiers();
-  const initialSummary =
-    activity?.summary ??
-    (kind === "regurgitation" ? t("medicalForm.kind.regurgitation") : "");
-  const [draft, updateDraft] = useDraft(() =>
-    initialDraft(initialSummary, activity),
-  );
-  const feeding = useFeedingLink(
-    animalId,
-    draft.occurredAt,
-    feedingId,
-    !activity && kind === "regurgitation",
-    activity?.id,
-  );
-  const summaryText = useNativeState(initialSummary);
-  const notesText = useNativeState(activity?.notes ?? "");
-  const allDocuments = useValue(documents$);
-  const linked = activity
-    ? documentsForActivity("medical", activity.id, allDocuments)
-    : [];
-  const [pending, setPending] = useState<PendingMedicalDocument[]>([]);
-  const [removedIds, setRemovedIds] = useState<string[]>([]);
-  const [documentError, setDocumentError] = useState<string>();
-  const [saveError, setSaveError] = useState<string>();
-  const [saving, setSaving] = useState(false);
-  const savingRef = useRef(false);
-  const canSave = draft.summary.trim().length > 0 && !saving;
-
-  const handlePickFiles = async () => {
-    setDocumentError(undefined);
-    const result = await DocumentPicker.getDocumentAsync({
-      type: ["application/pdf", "image/*"],
-      copyToCacheDirectory: true,
-      multiple: true,
-    });
-    if (result.canceled) return;
-
-    try {
-      const additions = result.assets.map((asset) => {
-        const inspected = inspectDocumentSource(asset.uri);
-        return {
-          uri: asset.uri,
-          title: asset.name.replace(/\.[^./]+$/, ""),
-          extension: inspected.extension,
-        };
-      });
-      setPending((current) => [...current, ...additions]);
-    } catch (error) {
-      setDocumentError(
-        error instanceof DocumentTooLargeError
-          ? t("medicalForm.documentTooLarge", {
-              limit: formatFileSize(MAX_DOCUMENT_BYTES),
-              size: formatFileSize(error.size),
-            })
-          : t("medicalForm.unsupportedDocument"),
-      );
-    }
-  };
-
-  const handleSave = async () => {
-    if (!canSave || savingRef.current) return;
-    const record = createMedicalActivity({
-      animalId,
-      occurredAt: draft.occurredAt.toISOString(),
-      summary: draft.summary,
-      notes: optionalText(draft.notes),
-      kind,
-      feedingId: feeding.feedingId,
-    });
-    savingRef.current = true;
-    setSaving(true);
-    setSaveError(undefined);
-    const saved = saveMedicalActivity(
-      activity ? asEditOf(record, activity) : record,
-      pending,
-      removedIds,
-    );
-    try {
-      await saved;
-      router.back();
-    } catch {
-      setSaveError(t("medicalForm.saveError"));
-    }
-    savingRef.current = false;
-    setSaving(false);
-  };
-
-  const confirmRemoveLinkedDocument = (id: string, title: string) =>
-    Alert.alert(
-      t("medicalForm.removeDocumentTitle", { title }),
-      t("medicalForm.removeDocumentMessage"),
-      [
-        { text: t("medicalForm.cancel"), style: "cancel" },
-        {
-          text: t("medicalForm.removeDocumentConfirm"),
-          style: "destructive",
-          onPress: () => setRemovedIds((ids) => [...ids, id]),
-        },
-      ],
-    );
+  const {
+    draft,
+    updateDraft,
+    editing,
+    feeding,
+    documents,
+    error,
+    canSave,
+    handlePickFiles,
+    handleSave,
+  } = useMedicalForm({ animalId, activity, kind, feedingId });
+  const summaryText = useNativeState(draft.summary);
+  const notesText = useNativeState(draft.notes);
 
   return (
     <>
       <FormSheetChrome
         namespace="medicalForm"
         animalName={animalName}
-        editing={Boolean(activity)}
+        editing={editing}
         saveDisabled={!canSave}
         onSave={handleSave}
       />
@@ -297,39 +180,11 @@ export function AddMedicalSheet({
               }
               modifiers={modifiers.row}
             >
-              {linked
-                .filter((document) => !removedIds.includes(document.id))
-                .map((document) => (
-                  <Button
-                    key={document.id}
-                    onPress={() =>
-                      confirmRemoveLinkedDocument(document.id, document.title)
-                    }
-                    modifiers={[
-                      accessibilityLabel(
-                        `${document.title}, ${t("medicalForm.removeDocument")}`,
-                      ),
-                    ]}
-                  >
-                    <Text>{document.title}</Text>
-                    <Text modifiers={[foregroundStyle(theme.danger)]}>
-                      {t("medicalForm.removeDocument")}
-                    </Text>
-                  </Button>
-                ))}
-              {pending.map((document, index) => (
+              {documents.map((document) => (
                 <Button
-                  key={document.uri}
-                  onPress={() =>
-                    setPending((items) =>
-                      items.filter((_, itemIndex) => itemIndex !== index),
-                    )
-                  }
-                  modifiers={[
-                    accessibilityLabel(
-                      `${document.title}, ${t("medicalForm.removeDocument")}`,
-                    ),
-                  ]}
+                  key={document.key}
+                  onPress={document.onRemove}
+                  modifiers={[accessibilityLabel(document.removeLabel)]}
                 >
                   <Text>{document.title}</Text>
                   <Text modifiers={[foregroundStyle(theme.danger)]}>
@@ -337,10 +192,8 @@ export function AddMedicalSheet({
                   </Text>
                 </Button>
               ))}
-              {documentError || saveError ? (
-                <Text modifiers={[foregroundStyle(theme.danger)]}>
-                  {documentError ?? saveError}
-                </Text>
+              {error ? (
+                <Text modifiers={[foregroundStyle(theme.danger)]}>{error}</Text>
               ) : null}
               <Button
                 onPress={handlePickFiles}

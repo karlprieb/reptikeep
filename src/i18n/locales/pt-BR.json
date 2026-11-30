@@ -578,6 +578,7 @@
       "to": "Até",
       "apply": "Aplicar",
       "applyHint": "Mostra apenas registros entre estas datas",
+      "saveHint": "Aplica este período ao histórico",
       "cancel": "Cancelar",
       "cancelHint": "Fecha sem alterar o período",
       "clear": "Limpar",

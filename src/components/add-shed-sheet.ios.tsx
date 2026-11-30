@@ -13,7 +13,6 @@ import {
   lineLimit,
   textInputAutocapitalization,
 } from "@expo/ui/swift-ui/modifiers";
-import { router } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { View } from "react-native";
 
@@ -24,29 +23,15 @@ import {
   useFormModifiers,
 } from "@/components/form-sheet";
 import { formSheetStyles as styles } from "@/constants/form-sheet-ios";
-import { asEditOf, optionalText, useDraft } from "@/utils/form-sheet-shared";
 import { useTheme } from "@/hooks/use-theme";
-import { shedStore, createShedActivity, type ShedActivity } from "@/state/shed";
+import { useShedForm } from "@/hooks/use-shed-form";
+import { type ShedActivity } from "@/state/shed";
 
 type AddShedSheetProps = {
   animalId: string;
   animalName: string;
   activity?: ShedActivity;
 };
-
-type ShedDraft = {
-  occurredAt: Date;
-  issues: boolean;
-  notes: string;
-};
-
-function createInitialDraft(activity?: ShedActivity): ShedDraft {
-  return {
-    occurredAt: activity ? new Date(activity.occurredAt) : new Date(),
-    issues: activity?.issues ?? false,
-    notes: activity?.notes ?? "",
-  };
-}
 
 export function AddShedSheet({
   animalId,
@@ -56,30 +41,17 @@ export function AddShedSheet({
   const theme = useTheme();
   const { t } = useTranslation();
   const modifiers = useFormModifiers();
-  const [draft, updateDraft] = useDraft(() => createInitialDraft(activity));
+  const { draft, updateDraft, editing, save } = useShedForm(animalId, activity);
   const notesText = useNativeState(activity?.notes ?? "");
-
-  const handleSave = () => {
-    const record = createShedActivity({
-      animalId,
-      occurredAt: draft.occurredAt.toISOString(),
-      issues: draft.issues,
-      notes: optionalText(draft.notes),
-    });
-
-    shedStore.add(activity ? asEditOf(record, activity) : record);
-
-    router.back();
-  };
 
   return (
     <>
       <FormSheetChrome
         namespace="shedForm"
         animalName={animalName}
-        editing={Boolean(activity)}
+        editing={editing}
         saveDisabled={false}
-        onSave={handleSave}
+        onSave={save}
       />
 
       <View style={[styles.container, { backgroundColor: theme.bg }]}>

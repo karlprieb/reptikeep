@@ -14,6 +14,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   opens the reptile. On by default, with a toggle in Settings, and it never
   asks for notification permission.
 
+### Fixed
+
+- On Android, TalkBack now says what Cancel and Save do on every record
+  form, naming the reptile the record is for.
+
 ## [1.1.0] - 2026-11-17
 
 ### Added

@@ -52,9 +52,16 @@ import { useColorScheme, useTheme } from "@/hooks/use-theme";
 import {
   atClockTime,
   formatAbsoluteDate,
+  formatDateTime,
+  fromUtcMidnight,
   toCalendarDate,
 } from "@/utils/format-date";
-import { TITLE_LARGE, TOP_BAR_HEIGHT } from "@/utils/form-sheet-shared";
+import {
+  formSheetCopy,
+  TITLE_LARGE,
+  TOP_BAR_HEIGHT,
+} from "@/utils/form-sheet-shared";
+import { joinA11y } from "@/utils/a11y";
 
 import CALENDAR_ICON from "@/assets/images/icons/calendar-month.xml";
 import CHECK_ICON from "@/assets/images/icons/check.xml";
@@ -63,6 +70,7 @@ import DROPDOWN_ICON from "@/assets/images/icons/arrow-drop-down.xml";
 
 export type FormSheetTopBarProps = {
   namespace: string;
+  animalName?: string;
   editing?: boolean;
   title?: string;
   saveLabel?: string;
@@ -78,6 +86,7 @@ export type FormSheetTopBarProps = {
 
 export function FormSheetTopBar({
   namespace,
+  animalName,
   editing = false,
   title,
   saveLabel,
@@ -93,6 +102,7 @@ export function FormSheetTopBar({
   const theme = useTheme();
   const scheme = useColorScheme();
   const { t } = useTranslation();
+  const copy = formSheetCopy(t, namespace, editing, animalName);
 
   return (
     <View
@@ -136,7 +146,10 @@ export function FormSheetTopBar({
               source={CLOSE_ICON}
               tint={theme.textSecondary}
               size={iconSize}
-              contentDescription={cancelLabel ?? t(`${namespace}.cancel`)}
+              contentDescription={joinA11y([
+                cancelLabel ?? copy.cancel,
+                copy.cancelHint,
+              ])}
             />
           </IconButton>
 
@@ -147,12 +160,20 @@ export function FormSheetTopBar({
             overflow="ellipsis"
             modifiers={[weight(1)]}
           >
-            {title ?? t(`${namespace}.${editing ? "editTitle" : "title"}`)}
+            {title ?? copy.title}
           </Text>
 
           <Button
             onClick={onSave}
             enabled={!saveDisabled}
+            modifiers={[
+              semantics({
+                contentDescription: joinA11y([
+                  saveLabel ?? copy.save,
+                  copy.saveHint,
+                ]),
+              }),
+            ]}
             colors={{
               containerColor: theme.primary,
               contentColor: theme.onPrimary,
@@ -160,9 +181,7 @@ export function FormSheetTopBar({
               disabledContentColor: theme.textMuted,
             }}
           >
-            <Text style={LABEL_LARGE}>
-              {saveLabel ?? t(`${namespace}.save`)}
-            </Text>
+            <Text style={LABEL_LARGE}>{saveLabel ?? copy.save}</Text>
           </Button>
         </Row>
       </Host>
@@ -248,12 +267,14 @@ export function SwitchRow({
   onCheckedChange,
   theme,
   hint,
+  accessibilityLabel,
 }: {
   label: string;
   checked: boolean;
   onCheckedChange: (value: boolean) => void;
   theme: FormTheme;
   hint?: string;
+  accessibilityLabel?: string;
 }) {
   return (
     <Box
@@ -264,7 +285,7 @@ export function SwitchRow({
           role: "switch",
         }),
         semantics({
-          contentDescription: [label, hint].filter(Boolean).join(", "),
+          contentDescription: joinA11y([accessibilityLabel ?? label, hint]),
           mergeDescendants: true,
         }),
       ]}
@@ -504,11 +525,7 @@ export function DateField({
           onDateSelected={(next) => {
             onSelect(
               atClockTime(
-                new Date(
-                  next.getUTCFullYear(),
-                  next.getUTCMonth(),
-                  next.getUTCDate(),
-                ),
+                fromUtcMidnight(next),
                 date.getHours(),
                 date.getMinutes(),
               ),
@@ -548,7 +565,7 @@ export function DateTimeField({
   const [stage, setStage] = useState<"none" | "date" | "time">("none");
   const [pendingDay, setPendingDay] = useState<Date>();
   const calendarValue = toCalendarDate(date);
-  const displayText = `${formatAbsoluteDate(calendarValue)} · ${timeLabel(date)}`;
+  const displayText = formatDateTime(date);
   const text = useNativeState(displayText);
 
   useEffect(() => {
@@ -596,13 +613,7 @@ export function DateTimeField({
           initialDate={calendarValue}
           selectableDates={maxDate ? { end: maxDate } : undefined}
           onDateSelected={(next) => {
-            setPendingDay(
-              new Date(
-                next.getUTCFullYear(),
-                next.getUTCMonth(),
-                next.getUTCDate(),
-              ),
-            );
+            setPendingDay(fromUtcMidnight(next));
             setStage("time");
           }}
           onDismissRequest={() => setStage("none")}
@@ -631,13 +642,6 @@ export function DateTimeField({
       ) : null}
     </ExposedDropdownMenuBox>
   );
-}
-
-function timeLabel(date: Date): string {
-  return date.toLocaleTimeString(undefined, {
-    hour: "numeric",
-    minute: "2-digit",
-  });
 }
 
 export function FormSheetSnackbar({

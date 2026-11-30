@@ -47,73 +47,22 @@ import {
 } from "@/constants/form-sheet-android";
 import {
   ACTION_ICON_SIZE,
-  optionalText,
   TOP_BAR_HEIGHT,
-  asEditOf,
-  useDraft,
   useScrollLift,
 } from "@/utils/form-sheet-shared";
 import { Radius, Spacing, StackAboveFontScale } from "@/constants/theme";
 import { composeTextStyle } from "@/constants/type-font-compose";
-import { useFoodTypeSuggestions } from "@/hooks/use-food-type-suggestions";
+import { useFeedingForm } from "@/hooks/use-feeding-form";
 import { useTheme } from "@/hooks/use-theme";
-import {
-  feedingStore,
-  createFeedingActivity,
-  type FeedingActivity,
-} from "@/state/feeding";
-import {
-  animalDefaults,
-  FEEDING_MEASURES,
-  type FeedingMeasure,
-  type LoggingDefaults,
-} from "@/state/logging-defaults";
-import {
-  convertWeightFieldOnUnitChange,
-  gramsToField,
-  WEIGHT_UNITS,
-  type WeightUnit,
-  weightFieldToGrams,
-} from "@/utils/weight-unit";
+import { type FeedingActivity } from "@/state/feeding";
+import { FEEDING_MEASURES } from "@/state/logging-defaults";
+import { WEIGHT_UNITS } from "@/utils/weight-unit";
 
 type AddFeedingSheetProps = {
   animalId: string;
   animalName: string;
   activity?: FeedingActivity;
 };
-
-type FeedingDraft = {
-  occurredAt: Date;
-  foodType: string;
-  measure: FeedingMeasure;
-  amount: string;
-  weight: string;
-  weightUnit: WeightUnit;
-  frozen: boolean;
-  refused: boolean;
-  notes: string;
-};
-
-function createInitialDraft(
-  activity: FeedingActivity | undefined,
-  defaults: LoggingDefaults,
-): FeedingDraft {
-  return {
-    occurredAt: activity ? new Date(activity.occurredAt) : new Date(),
-    foodType: activity?.foodType ?? "",
-    measure: activity
-      ? activity.weight != null
-        ? "weight"
-        : "amount"
-      : defaults.mealMeasure,
-    amount: activity?.amount ?? "",
-    weight: gramsToField(activity?.weight, defaults.weightUnit),
-    weightUnit: defaults.weightUnit,
-    frozen: activity?.frozen ?? defaults.frozen,
-    refused: activity?.refused ?? false,
-    notes: activity?.notes ?? "",
-  };
-}
 
 export function AddFeedingSheet({
   animalId,
@@ -124,20 +73,31 @@ export function AddFeedingSheet({
   const insets = useSafeAreaInsets();
   const { t } = useTranslation();
   const { fontScale } = useWindowDimensions();
-  const defaults = animalDefaults(animalId);
-  const [draft, updateDraft] = useDraft(() =>
-    createInitialDraft(activity, defaults),
-  );
-  const fields = {
-    foodType: useNativeState(activity?.foodType ?? ""),
-    amount: useNativeState(activity?.amount ?? ""),
-    weight: useNativeState(gramsToField(activity?.weight, defaults.weightUnit)),
-    notes: useNativeState(activity?.notes ?? ""),
-  };
+  const foodType = useNativeState(activity?.foodType ?? "");
   const foodTypeSelection = useNativeState({
     start: (activity?.foodType ?? "").length,
     end: (activity?.foodType ?? "").length,
   });
+  const {
+    draft,
+    updateDraft,
+    editing,
+    foodSuggestions,
+    invalidWeight,
+    mealFooter,
+    changeWeightUnit,
+    save,
+  } = useFeedingForm({
+    animalId,
+    activity,
+    foodTypeField: { text: foodType, selection: foodTypeSelection },
+  });
+  const fields = {
+    foodType,
+    amount: useNativeState(draft.amount),
+    weight: useNativeState(draft.weight),
+    notes: useNativeState(draft.notes),
+  };
   const formOriginRef = useRef({ x: 0, y: 0, width: 0, height: 0 });
   const foodFieldLayoutRef = useRef({ x: 0, y: 0, width: 0, height: 0 });
   const [overlayGeometry, setOverlayGeometry] = useState({
@@ -186,13 +146,6 @@ export function AddFeedingSheet({
     syncOverlayGeometry();
   };
   const { lifted, onScroll } = useScrollLift();
-  const foodSuggestions = useFoodTypeSuggestions({
-    animalId,
-    text: fields.foodType,
-    selection: foodTypeSelection,
-    query: draft.foodType,
-    onSelect: (value) => updateDraft({ foodType: value }),
-  });
 
   const handleBackPress = useEffectEvent(() => {
     foodSuggestions.dismiss();
@@ -207,36 +160,6 @@ export function AddFeedingSheet({
     );
     return () => subscription.remove();
   }, [foodSuggestions.visible]);
-
-  const parsedWeight = weightFieldToGrams(
-    draft.weight,
-    draft.weightUnit,
-    activity?.weight,
-  );
-  const invalidWeight =
-    draft.measure === "weight" &&
-    draft.weight.trim().length > 0 &&
-    parsedWeight === undefined;
-
-  const handleSave = () => {
-    if (invalidWeight) return;
-
-    const record = createFeedingActivity({
-      animalId,
-      occurredAt: draft.occurredAt.toISOString(),
-      foodType: optionalText(draft.foodType),
-      amount:
-        draft.measure === "amount" ? optionalText(draft.amount) : undefined,
-      weight: draft.measure === "weight" ? parsedWeight : undefined,
-      notes: optionalText(draft.notes),
-      frozen: draft.frozen,
-      refused: draft.refused,
-    });
-
-    feedingStore.add(activity ? asEditOf(record, activity) : record);
-
-    router.back();
-  };
 
   const iconSize = ACTION_ICON_SIZE * Math.min(fontScale, 2);
   const horizontalInset = Spacing.md * Math.min(fontScale, StackAboveFontScale);
@@ -292,16 +215,8 @@ export function AddFeedingSheet({
 
               <Section
                 title={t("feedingForm.mealDetails")}
-                footer={
-                  invalidWeight
-                    ? t("feedingForm.invalidWeight")
-                    : t(
-                        draft.measure === "amount"
-                          ? "feedingForm.amountHint"
-                          : "feedingForm.weightHint",
-                      )
-                }
-                footerColor={invalidWeight ? theme.danger : undefined}
+                footer={mealFooter.text}
+                footerColor={mealFooter.color}
               >
                 <OutlinedTextField
                   value={fields.foodType}
@@ -368,16 +283,9 @@ export function AddFeedingSheet({
                         label: t(`feedingForm.units.${unit}`),
                         selected: unit === draft.weightUnit,
                       }))}
-                      onSelect={(weightUnit) => {
-                        const nextWeight = convertWeightFieldOnUnitChange(
-                          draft.weight,
-                          draft.weightUnit,
-                          weightUnit,
-                          activity?.weight,
-                        );
-                        fields.weight.set(nextWeight);
-                        updateDraft({ weight: nextWeight, weightUnit });
-                      }}
+                      onSelect={(weightUnit) =>
+                        fields.weight.set(changeWeightUnit(weightUnit))
+                      }
                     />
                   </>
                 )}
@@ -496,10 +404,11 @@ export function AddFeedingSheet({
 
       <FormSheetTopBar
         namespace="feedingForm"
-        editing={Boolean(activity)}
+        animalName={animalName}
+        editing={editing}
         saveDisabled={invalidWeight}
         onCancel={() => router.back()}
-        onSave={handleSave}
+        onSave={save}
         lifted={lifted}
         insetsTop={insets.top}
         iconSize={iconSize}

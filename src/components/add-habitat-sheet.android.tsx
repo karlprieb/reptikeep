@@ -27,20 +27,14 @@ import {
 } from "@/constants/form-sheet-android";
 import {
   ACTION_ICON_SIZE,
-  asEditOf,
-  optionalText,
   TOP_BAR_HEIGHT,
-  useDraft,
   useScrollLift,
 } from "@/utils/form-sheet-shared";
 import { Spacing, StackAboveFontScale } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
 import { type CareRoutine } from "@/state/care-schedule";
-import {
-  createHabitatActivity,
-  habitatStore,
-  type HabitatActivity,
-} from "@/state/habitat";
+import { useHabitatForm } from "@/hooks/use-habitat-form";
+import { type HabitatActivity } from "@/state/habitat";
 
 type AddHabitatSheetProps = {
   animalId: string;
@@ -48,25 +42,6 @@ type AddHabitatSheetProps = {
   activity?: HabitatActivity;
   routine?: CareRoutine;
 };
-
-type HabitatDraft = {
-  occurredAt: Date;
-  water: boolean;
-  cleaning: boolean;
-  notes: string;
-};
-
-function createInitialDraft(
-  activity?: HabitatActivity,
-  routine?: CareRoutine,
-): HabitatDraft {
-  return {
-    occurredAt: activity ? new Date(activity.occurredAt) : new Date(),
-    water: activity?.water ?? (routine ? routine === "water" : true),
-    cleaning: activity?.cleaning ?? routine === "cleaning",
-    notes: activity?.notes ?? "",
-  };
-}
 
 export function AddHabitatSheet({
   animalId,
@@ -78,25 +53,13 @@ export function AddHabitatSheet({
   const insets = useSafeAreaInsets();
   const { t } = useTranslation();
   const { fontScale } = useWindowDimensions();
-  const [draft, updateDraft] = useDraft(() =>
-    createInitialDraft(activity, routine),
+  const { draft, updateDraft, editing, upkeepFooter, save } = useHabitatForm(
+    animalId,
+    activity,
+    routine,
   );
   const notesText = useNativeState(activity?.notes ?? "");
   const { lifted, onScroll } = useScrollLift();
-
-  const handleSave = () => {
-    const record = createHabitatActivity({
-      animalId,
-      occurredAt: draft.occurredAt.toISOString(),
-      water: draft.water,
-      cleaning: draft.cleaning,
-      notes: optionalText(draft.notes),
-    });
-
-    habitatStore.add(activity ? asEditOf(record, activity) : record);
-
-    router.back();
-  };
 
   const iconSize = ACTION_ICON_SIZE * Math.min(fontScale, 2);
   const horizontalInset = Spacing.md * Math.min(fontScale, StackAboveFontScale);
@@ -143,14 +106,7 @@ export function AddHabitatSheet({
               />
             </Section>
 
-            <Section
-              title={t("habitatForm.upkeep")}
-              footer={
-                draft.water || draft.cleaning
-                  ? t("habitatForm.upkeepHint")
-                  : t("habitatForm.noTaskHint")
-              }
-            >
+            <Section title={t("habitatForm.upkeep")} footer={upkeepFooter}>
               <SwitchRow
                 label={t("habitatForm.water")}
                 checked={draft.water}
@@ -189,10 +145,11 @@ export function AddHabitatSheet({
 
       <FormSheetTopBar
         namespace="habitatForm"
-        editing={Boolean(activity)}
+        animalName={animalName}
+        editing={editing}
         saveDisabled={false}
         onCancel={() => router.back()}
-        onSave={handleSave}
+        onSave={save}
         lifted={lifted}
         insetsTop={insets.top}
         iconSize={iconSize}
