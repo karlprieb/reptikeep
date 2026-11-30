@@ -50,7 +50,7 @@ export function AddHabitatSheet({
     activity,
     routine,
   );
-  const notesText = useNativeState(activity?.notes ?? "");
+  const notesText = useNativeState(draft.notes);
 
   return (
     <>

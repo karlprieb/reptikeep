@@ -54,7 +54,6 @@ describe("formSheetCopy", () => {
 
 describe("formSheetCopy namespaces", () => {
   const ALL = ["title", "cancel", "cancelHint", "save", "saveHint"] as const;
-  const HINTS = ["cancelHint", "saveHint"] as const;
   type Usage = [string, boolean, readonly (keyof FormSheetCopy)[]];
   const usages: Usage[] = [
     ...[
@@ -71,7 +70,7 @@ describe("formSheetCopy namespaces", () => {
     ]),
     ["newReptile", false, ALL],
     ["editReptile", false, ALL],
-    ["timeline.range", false, HINTS],
+    ["timeline.range", false, ALL],
   ];
 
   describe.each(["en", "pt-BR"])("%s", (lang) => {

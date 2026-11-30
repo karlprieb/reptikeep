@@ -14,10 +14,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   opens the reptile. On by default, with a toggle in Settings, and it never
   asks for notification permission.
 
+### Changed
+
+- On Android, the time on record forms now follows the app's language
+  instead of the device's, the same as on iPhone. If the two differ, the clock
+  can switch between 12-hour and 24-hour.
+
 ### Fixed
 
 - On Android, TalkBack now says what Cancel and Save do on every record
   form, naming the reptile the record is for.
+- Attaching several documents to a health record no longer drops all of
+  them when one file is too large or unsupported. The others are attached and
+  the problem file is reported. Picking the same file twice attaches it once.
 
 ## [1.1.0] - 2026-11-17
 

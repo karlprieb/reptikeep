@@ -53,7 +53,7 @@ export function AddDefecationSheet({
     animalId,
     activity,
   );
-  const noteText = useNativeState(activity?.note ?? "");
+  const noteText = useNativeState(draft.note);
 
   return (
     <>

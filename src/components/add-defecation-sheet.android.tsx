@@ -55,7 +55,7 @@ export function AddDefecationSheet({
     animalId,
     activity,
   );
-  const noteText = useNativeState(activity?.note ?? "");
+  const noteText = useNativeState(draft.note);
   const { lifted, onScroll } = useScrollLift();
 
   const iconSize = ACTION_ICON_SIZE * Math.min(fontScale, 2);
