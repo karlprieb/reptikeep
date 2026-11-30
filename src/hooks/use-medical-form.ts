@@ -24,6 +24,9 @@ import { joinA11y } from "@/utils/a11y";
 
 type MedicalDraft = { occurredAt: Date; summary: string; notes: string };
 
+// The picker copies every pick to a fresh cache path, so name and size identify a file across picks.
+type PickedDocument = PendingMedicalDocument & { key: string };
+
 export type MedicalDocumentRow = {
   key: string;
   title: string;
@@ -61,7 +64,7 @@ export function useMedicalForm({
   const linked = activity
     ? documentsForActivity("medical", activity.id, allDocuments)
     : [];
-  const [pending, setPending] = useState<PendingMedicalDocument[]>([]);
+  const [pending, setPending] = useState<PickedDocument[]>([]);
   const [removedIds, setRemovedIds] = useState<string[]>([]);
   const [documentError, setDocumentError] = useState<string>();
   const [saveError, setSaveError] = useState<string>();
@@ -78,7 +81,7 @@ export function useMedicalForm({
     });
     if (result.canceled) return;
 
-    const additions: PendingMedicalDocument[] = [];
+    const additions: PickedDocument[] = [];
     let firstError: unknown;
     for (const asset of result.assets) {
       const inspected = tryInspectDocumentSource(asset.uri);
@@ -87,6 +90,7 @@ export function useMedicalForm({
         continue;
       }
       additions.push({
+        key: `${asset.name}:${inspected.source.size}`,
         uri: asset.uri,
         title: stripExtension(asset.name),
         extension: inspected.source.extension,
@@ -95,7 +99,9 @@ export function useMedicalForm({
     setPending((current) => [
       ...current,
       ...additions.filter(
-        (addition) => !current.some((item) => item.uri === addition.uri),
+        (addition, index) =>
+          !current.some((item) => item.key === addition.key) &&
+          additions.findIndex((item) => item.key === addition.key) === index,
       ),
     ]);
     if (firstError !== undefined) {
@@ -166,7 +172,7 @@ export function useMedicalForm({
         onRemove: () => confirmRemoveLinked(document.id, document.title),
       })),
     ...pending.map((document, index) => ({
-      key: document.uri,
+      key: document.key,
       title: document.title,
       removeLabel: removeLabel(document.title),
       onRemove: () => removePending(index),
