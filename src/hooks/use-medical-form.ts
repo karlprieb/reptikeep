@@ -17,8 +17,8 @@ import {
 import {
   describeDocumentError,
   stripExtension,
+  tryInspectDocumentSource,
 } from "@/utils/animal-document-save";
-import { inspectDocumentSource } from "@/utils/animal-document-storage";
 import { asEditOf, optionalText, useDraft } from "@/utils/form-sheet-shared";
 import { joinA11y } from "@/utils/a11y";
 
@@ -78,19 +78,29 @@ export function useMedicalForm({
     });
     if (result.canceled) return;
 
-    try {
-      const additions = result.assets.map((asset) => {
-        const inspected = inspectDocumentSource(asset.uri);
-        return {
-          uri: asset.uri,
-          title: stripExtension(asset.name),
-          extension: inspected.extension,
-        };
+    const additions: PendingMedicalDocument[] = [];
+    let firstError: unknown;
+    for (const asset of result.assets) {
+      const inspected = tryInspectDocumentSource(asset.uri);
+      if ("error" in inspected) {
+        firstError ??= inspected.error;
+        continue;
+      }
+      additions.push({
+        uri: asset.uri,
+        title: stripExtension(asset.name),
+        extension: inspected.source.extension,
       });
-      setPending((current) => [...current, ...additions]);
-    } catch (error) {
+    }
+    setPending((current) => [
+      ...current,
+      ...additions.filter(
+        (addition) => !current.some((item) => item.uri === addition.uri),
+      ),
+    ]);
+    if (firstError !== undefined) {
       setDocumentError(
-        describeDocumentError(t, error, {
+        describeDocumentError(t, firstError, {
           tooLarge: "medicalForm.documentTooLarge",
           unsupported: "medicalForm.unsupportedDocument",
         }),
@@ -173,7 +183,5 @@ export function useMedicalForm({
     canSave,
     handlePickFiles,
     handleSave,
-    confirmRemoveLinked,
-    removePending,
   };
 }

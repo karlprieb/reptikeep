@@ -20,8 +20,8 @@ export type HabitatDraft = {
 };
 
 export function initialHabitatDraft(
-  routine?: CareRoutine,
   activity?: HabitatActivity,
+  routine?: CareRoutine,
 ): HabitatDraft {
   return {
     occurredAt: activity ? new Date(activity.occurredAt) : new Date(),
@@ -38,7 +38,7 @@ export function useHabitatForm(
 ) {
   const { t } = useTranslation();
   const [draft, updateDraft] = useDraft(() =>
-    initialHabitatDraft(routine, activity),
+    initialHabitatDraft(activity, routine),
   );
 
   const upkeepFooter =

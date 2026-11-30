@@ -52,8 +52,10 @@ function filterFoodTypes(foodTypes: string[], query: string): string[] {
   );
 }
 
-type TextState = { set: (value: string) => void };
-type SelectionState = { set: (value: { start: number; end: number }) => void };
+export type TextState = { set: (value: string) => void };
+export type SelectionState = {
+  set: (value: { start: number; end: number }) => void;
+};
 
 type UseFoodTypeSuggestionsParams = {
   animalId: string;

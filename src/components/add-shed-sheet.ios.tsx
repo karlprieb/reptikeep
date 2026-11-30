@@ -42,7 +42,7 @@ export function AddShedSheet({
   const { t } = useTranslation();
   const modifiers = useFormModifiers();
   const { draft, updateDraft, editing, save } = useShedForm(animalId, activity);
-  const notesText = useNativeState(activity?.notes ?? "");
+  const notesText = useNativeState(draft.notes);
 
   return (
     <>
