@@ -26,6 +26,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - On Android, a replaced reptile photo now shows straight away on the card,
   the list and the profile, and empty screens show their icon and read their
   button to TalkBack.
+- On Android, Back no longer leaves the backup screen while a backup or
+  restore is still running.
 
 ## [1.1.0] - 2026-11-17
 

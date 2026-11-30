@@ -40,15 +40,7 @@ import {
   strokeBorder,
   tint,
 } from "@expo/ui/swift-ui/modifiers";
-import { router } from "expo-router";
-import { useState } from "react";
-import {
-  Linking,
-  ScrollView,
-  StyleSheet,
-  useWindowDimensions,
-  View,
-} from "react-native";
+import { ScrollView, StyleSheet, View } from "react-native";
 import { useTranslation } from "react-i18next";
 
 import { EmptyState } from "@/components/empty-state";
@@ -61,26 +53,16 @@ import {
   Spacing,
   type SFSymbolName,
   type Theme,
-  StackAboveFontScale,
 } from "@/constants/theme";
 import { typeFont } from "@/constants/type-font";
 import { useTheme } from "@/hooks/use-theme";
 import { useReminderPermission } from "@/hooks/use-reminder-permission";
+import { useReminderRow } from "@/hooks/use-reminder-row";
+import { useReminderRowMetrics } from "@/hooks/use-reminder-row-metrics";
 import { useRemindersData, type DueState } from "@/hooks/use-reminders-data";
 import { type ReminderRoutine } from "@/state/care-schedule";
-import {
-  requestReminderPermission,
-  rescheduleSoon,
-  type ReminderPermission,
-} from "@/state/notifications";
-import { panelRowHeight } from "@/utils/panel-row";
 import { type CareReminder } from "@/utils/care-reminders";
-import {
-  markRoutineDone,
-  ROUTINE_CATEGORY,
-  routineHref,
-} from "@/utils/reminder-actions";
-import { formatAbsoluteDate } from "@/utils/format-date";
+import { ROUTINE_CATEGORY } from "@/utils/reminder-actions";
 
 const ROUTINE_SYMBOLS: Record<ReminderRoutine, SFSymbolName> = {
   feed: ActivitySymbols.feed,
@@ -88,21 +70,11 @@ const ROUTINE_SYMBOLS: Record<ReminderRoutine, SFSymbolName> = {
   cleaning: "sparkles",
 };
 
-const BADGE_SIZE = 28;
-const BADGE_MAX_SCALE = 2;
 const SYMBOL_RATIO = 0.54;
 const CHECKBOX_SYMBOL = 22;
 const CHECKBOX_HIT = 44;
-const ROW_BLOCKS: Parameters<typeof panelRowHeight>[0] = [
-  ["body", 1],
-  ["bodyS", 1],
-];
-const STACKED_ROW_BLOCKS: Parameters<typeof panelRowHeight>[0] = [
-  ["body", 2],
-  ["bodyS", 2],
-  ["data", 1],
-  ["bodyS", 2],
-];
+
+type RowMetrics = ReturnType<typeof useReminderRowMetrics>;
 
 function panelModifiers(theme: Theme) {
   return [
@@ -122,12 +94,8 @@ type ReminderRowProps = {
   reminder: CareReminder;
   state: DueState;
   theme: Theme;
-  badgeSize: number;
-  checkboxSize: number;
-  stacked: boolean;
+  metrics: RowMetrics;
   divided: boolean;
-  textInset: number;
-  rowHeight: number;
   onStopReminding: () => void;
 };
 
@@ -135,18 +103,20 @@ function ReminderRow({
   reminder,
   state,
   theme,
-  badgeSize,
-  checkboxSize,
-  stacked,
+  metrics,
   divided,
-  textInset,
-  rowHeight,
   onStopReminding,
 }: ReminderRowProps) {
   const { t } = useTranslation();
-  const routine = t(`reminders.routine.${reminder.routine}`);
-  const due = formatAbsoluteDate(reminder.dueOn);
-  const [alreadyDone, setAlreadyDone] = useState(false);
+  const row = useReminderRow(reminder, state);
+  const {
+    badgeSize,
+    badgeSymbolSize,
+    checkboxSize,
+    stacked,
+    textInset,
+    rowHeight,
+  } = metrics;
 
   const name = (
     <Text
@@ -168,7 +138,7 @@ function ReminderRow({
         lineLimit(2),
       ]}
     >
-      {routine}
+      {row.routineLabel}
     </Text>
   );
 
@@ -180,7 +150,7 @@ function ReminderRow({
         lineLimit(1),
       ]}
     >
-      {due}
+      {row.dueText}
     </Text>
   );
 
@@ -229,13 +199,11 @@ function ReminderRow({
             modifiers={[
               frame({ maxWidth: Infinity, maxHeight: Infinity }),
               contentShape(shapes.rectangle()),
-              onTapGesture(() => router.push(routineHref(reminder))),
+              onTapGesture(row.openDetail),
               accessibilityElement("combine"),
               accessibilityAddTraits(["isButton"]),
-              accessibilityLabel(
-                [reminder.animalName, routine, state.text, due].join(", "),
-              ),
-              accessibilityHint(t("a11y.reminders.row.hint")),
+              accessibilityLabel(row.rowLabel),
+              accessibilityHint(row.rowHint),
             ]}
           >
             <ZStack
@@ -251,10 +219,7 @@ function ReminderRow({
               <Image
                 systemName={ROUTINE_SYMBOLS[reminder.routine]}
                 modifiers={[
-                  font({
-                    size: Math.round(badgeSize * SYMBOL_RATIO),
-                    weight: "semibold",
-                  }),
+                  font({ size: badgeSymbolSize, weight: "semibold" }),
                   foregroundStyle(theme.onPrimary),
                 ]}
               />
@@ -303,29 +268,19 @@ function ReminderRow({
           </HStack>
 
           <Alert
-            title={t("reminders.alreadyDone.title")}
-            isPresented={alreadyDone}
-            onIsPresentedChange={setAlreadyDone}
+            title={row.alreadyDoneTitle}
+            isPresented={row.alreadyDone}
+            onIsPresentedChange={row.setAlreadyDone}
           >
             <Alert.Trigger>
               <Button
-                onPress={() => {
-                  if (!markRoutineDone(reminder.animalId, reminder.routine)) {
-                    setAlreadyDone(true);
-                  }
-                }}
+                onPress={row.markDone}
                 modifiers={[
                   buttonStyle("borderless"),
                   frame({ width: checkboxSize, height: checkboxSize }),
                   contentShape(shapes.rectangle()),
-                  accessibilityLabel(
-                    t(`a11y.reminders.done.${reminder.routine}.label`, {
-                      animalName: reminder.animalName,
-                    }),
-                  ),
-                  accessibilityHint(
-                    t(`a11y.reminders.done.${reminder.routine}.hint`),
-                  ),
+                  accessibilityLabel(row.doneLabel),
+                  accessibilityHint(row.doneHint),
                 ]}
               >
                 <Image
@@ -342,17 +297,10 @@ function ReminderRow({
               </Button>
             </Alert.Trigger>
             <Alert.Actions>
-              <Button
-                label={t("reminders.alreadyDone.dismiss")}
-                role="cancel"
-              />
+              <Button label={row.alreadyDoneDismiss} role="cancel" />
             </Alert.Actions>
             <Alert.Message>
-              <Text>
-                {t(`reminders.alreadyDone.${reminder.routine}`, {
-                  animalName: reminder.animalName,
-                })}
-              </Text>
+              <Text>{row.alreadyDoneMessage}</Text>
             </Alert.Message>
           </Alert>
         </HStack>
@@ -362,7 +310,7 @@ function ReminderRow({
         <Button
           label={t("reminders.swipe.schedule")}
           systemImage="calendar"
-          onPress={() => router.push(`/animal/${reminder.animalId}/edit`)}
+          onPress={row.openEdit}
           modifiers={[tint(theme.primary)]}
         />
       </SwipeActions.Actions>
@@ -383,10 +331,7 @@ type ReminderPanelProps = {
   items: CareReminder[];
   dueState: (reminder: CareReminder) => DueState;
   theme: Theme;
-  badgeSize: number;
-  checkboxSize: number;
-  stacked: boolean;
-  textInset: number;
+  metrics: RowMetrics;
   onStopReminding: (animalId: string, routine: ReminderRoutine) => void;
 };
 
@@ -394,19 +339,9 @@ function ReminderPanel({
   items,
   dueState,
   theme,
-  badgeSize,
-  checkboxSize,
-  stacked,
-  textInset,
+  metrics,
   onStopReminding,
 }: ReminderPanelProps) {
-  const { fontScale } = useWindowDimensions();
-  const rowHeight = panelRowHeight(
-    stacked ? STACKED_ROW_BLOCKS : ROW_BLOCKS,
-    fontScale,
-    Math.max(badgeSize, checkboxSize),
-  );
-
   return (
     <Host
       style={styles.host}
@@ -419,7 +354,7 @@ function ReminderPanel({
           listRowSpacing(0),
           scrollContentBackground("hidden"),
           ...panelModifiers(theme),
-          frame({ height: rowHeight * items.length }),
+          frame({ height: metrics.rowHeight * items.length }),
         ]}
       >
         {items.map((reminder, index) => (
@@ -428,12 +363,8 @@ function ReminderPanel({
             reminder={reminder}
             state={dueState(reminder)}
             theme={theme}
-            badgeSize={badgeSize}
-            checkboxSize={checkboxSize}
-            stacked={stacked}
+            metrics={metrics}
             divided={index > 0}
-            textInset={textInset}
-            rowHeight={rowHeight}
             onStopReminding={() =>
               onStopReminding(reminder.animalId, reminder.routine)
             }
@@ -445,20 +376,12 @@ function ReminderPanel({
 }
 
 type PermissionNoticeProps = {
-  permission: Exclude<ReminderPermission, "granted">;
-  time: string;
+  notice: ReturnType<typeof useReminderPermission>["notice"];
   theme: Theme;
-  onGrant: (permission: ReminderPermission) => void;
 };
 
-function PermissionNotice({
-  permission,
-  time,
-  theme,
-  onGrant,
-}: PermissionNoticeProps) {
+function PermissionNotice({ notice, theme }: PermissionNoticeProps) {
   const { t } = useTranslation();
-  const blocked = permission === "blocked";
 
   return (
     <Host
@@ -487,38 +410,21 @@ function PermissionNotice({
                 foregroundStyle(theme.textSecondary),
               ]}
             >
-              {blocked
-                ? t("reminders.permission.blocked")
-                : t("reminders.permission.ask", { time })}
+              {notice.body}
             </Text>
           </VStack>
         </HStack>
 
         <Button
-          label={
-            blocked
-              ? t("reminders.permission.openSettings")
-              : t("reminders.permission.action")
-          }
-          onPress={() => {
-            if (blocked) Linking.openSettings();
-            else
-              void requestReminderPermission().then((next) => {
-                onGrant(next);
-                if (next === "granted") rescheduleSoon();
-              });
-          }}
+          label={notice.label}
+          onPress={notice.onPress}
           modifiers={[
             typeFont("body"),
             buttonStyle("glassProminent"),
             controlSize("large"),
             tint(theme.primary),
             foregroundStyle(theme.onPrimary),
-            accessibilityHint(
-              blocked
-                ? t("a11y.reminders.openSettings.hint")
-                : t("a11y.reminders.allow.hint"),
-            ),
+            accessibilityHint(notice.hint),
           ]}
         />
       </VStack>
@@ -529,20 +435,17 @@ function PermissionNotice({
 export default function RemindersScreen() {
   const theme = useTheme();
   const { t } = useTranslation();
-  const { fontScale } = useWindowDimensions();
 
-  const [permission, setPermission] = useReminderPermission();
-  const { reminders, dueState, sections, handleStopReminding, clockTime } =
-    useRemindersData();
-
-  const badgeSize = Math.round(
-    BADGE_SIZE * Math.min(fontScale, BADGE_MAX_SCALE),
-  );
-  const checkboxSize = Math.round(
-    CHECKBOX_HIT * Math.min(fontScale, BADGE_MAX_SCALE),
-  );
-  const stacked = fontScale >= StackAboveFontScale;
-  const textInset = Spacing.md + badgeSize + Spacing.sm;
+  const { notice } = useReminderPermission();
+  const {
+    reminders,
+    dueState,
+    visibleSections,
+    growNearEnd,
+    handleStopReminding,
+    clockTime,
+  } = useRemindersData();
+  const metrics = useReminderRowMetrics(CHECKBOX_HIT, SYMBOL_RATIO, true);
 
   return (
     <>
@@ -550,6 +453,8 @@ export default function RemindersScreen() {
         style={[styles.scroll, { backgroundColor: theme.bg }]}
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={styles.content}
+        scrollEventThrottle={16}
+        onScroll={growNearEnd}
       >
         {reminders.length === 0 ? (
           <EmptyState
@@ -559,16 +464,11 @@ export default function RemindersScreen() {
           />
         ) : (
           <>
-            {permission && permission !== "granted" ? (
-              <PermissionNotice
-                permission={permission}
-                time={clockTime}
-                theme={theme}
-                onGrant={setPermission}
-              />
+            {notice.visible ? (
+              <PermissionNotice notice={notice} theme={theme} />
             ) : null}
 
-            {sections.map((section) => (
+            {visibleSections.map((section) => (
               <View key={section.key} style={styles.section}>
                 <View style={styles.sectionHeader}>
                   <ThemedText type="label" themeColor="textMuted">
@@ -580,13 +480,10 @@ export default function RemindersScreen() {
                 </View>
 
                 <ReminderPanel
-                  items={section.items}
+                  items={section.visibleItems}
                   dueState={dueState}
                   theme={theme}
-                  badgeSize={badgeSize}
-                  checkboxSize={checkboxSize}
-                  stacked={stacked}
-                  textInset={textInset}
+                  metrics={metrics}
                   onStopReminding={handleStopReminding}
                 />
               </View>

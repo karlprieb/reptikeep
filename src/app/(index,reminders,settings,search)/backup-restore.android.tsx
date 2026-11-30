@@ -22,25 +22,34 @@ import {
   toggleable,
   weight,
 } from "@expo/ui/jetpack-compose/modifiers";
-import { File } from "expo-file-system";
-import { useState, type Dispatch, type SetStateAction } from "react";
+import { usePreventRemove } from "expo-router";
+import { useState } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { useTranslation } from "react-i18next";
 
 import { Spacing, type Theme } from "@/constants/theme";
 import { composeTextStyle, SECTION_LABEL } from "@/constants/type-font-compose";
-import { useBackupRestore } from "@/hooks/use-backup-restore";
+import {
+  useBackupRestore,
+  type PendingRestore,
+} from "@/hooks/use-backup-restore";
 import { useTheme } from "@/hooks/use-theme";
-import { resetAppData } from "@/state/reset";
+import { joinA11y } from "@/utils/a11y";
 
 import CHECK_ICON from "@/assets/images/icons/check.xml";
 
 const ROW_MIN_HEIGHT = 64;
 const ACTION_ICON_SIZE = 24;
 
-function ProgressDialog({ theme, copy }: { theme: Theme; copy: string }) {
-  const { t } = useTranslation();
-
+function ProgressDialog({
+  theme,
+  title,
+  message,
+}: {
+  theme: Theme;
+  title: string;
+  message: string;
+}) {
   return (
     <View style={styles.dialogHost} pointerEvents="box-none">
       <Host matchContents seedColor={theme.primary}>
@@ -64,12 +73,12 @@ function ProgressDialog({ theme, copy }: { theme: Theme; copy: string }) {
           </AlertDialog.Icon>
           <AlertDialog.Title>
             <Text style={SECTION_LABEL} color={theme.text}>
-              {t(`backup.${copy}Title`)}
+              {title}
             </Text>
           </AlertDialog.Title>
           <AlertDialog.Text>
             <Text style={composeTextStyle("body")} color={theme.textSecondary}>
-              {t(`backup.${copy}Message`)}
+              {message}
             </Text>
           </AlertDialog.Text>
         </AlertDialog>
@@ -80,7 +89,7 @@ function ProgressDialog({ theme, copy }: { theme: Theme; copy: string }) {
 
 type RestoreConfirmDialogProps = {
   theme: Theme;
-  pending: { file: File; summary: string };
+  pending: PendingRestore;
   onConfirm: () => void;
   onDismiss: () => void;
 };
@@ -146,7 +155,7 @@ type ExportOptionsProps = {
   animals: { id: string; name: string }[];
   animalLabel: string;
   animalIds: string[];
-  onAnimalIdsChange: Dispatch<SetStateAction<string[]>>;
+  onToggleAnimal: (id: string, on: boolean) => void;
   includePreferences: boolean;
   onIncludePreferencesChange: (value: boolean) => void;
 };
@@ -157,7 +166,7 @@ function ExportOptions({
   animals,
   animalLabel,
   animalIds,
-  onAnimalIdsChange,
+  onToggleAnimal,
   includePreferences,
   onIncludePreferencesChange,
 }: ExportOptionsProps) {
@@ -166,7 +175,7 @@ function ExportOptions({
 
   return (
     <>
-      {!exportAll && animals.length > 0 ? (
+      {animals.length > 0 ? (
         <AnimalMenu
           theme={theme}
           label={animalLabel}
@@ -176,29 +185,21 @@ function ExportOptions({
             name: animal.name,
           }))}
           selectedIds={animalIds}
-          onToggle={(id, on) =>
-            onAnimalIdsChange((current) =>
-              on
-                ? [...new Set([...current, id])]
-                : current.filter((value) => value !== id),
-            )
-          }
+          onToggle={onToggleAnimal}
         />
       ) : null}
 
-      {!exportAll && animals.length === 0 ? (
+      {animals.length === 0 ? (
         <SectionFooter theme={theme} text={t("backup.animalsEmpty")} />
       ) : null}
 
-      {!exportAll ? (
-        <ToggleRow
-          theme={theme}
-          title={t("backup.includePreferences")}
-          hint={t("a11y.backup.preferences")}
-          checked={includePreferences}
-          onCheckedChange={onIncludePreferencesChange}
-        />
-      ) : null}
+      <ToggleRow
+        theme={theme}
+        title={t("backup.includePreferences")}
+        hint={t("a11y.backup.preferences")}
+        checked={includePreferences}
+        onCheckedChange={onIncludePreferencesChange}
+      />
     </>
   );
 }
@@ -211,31 +212,34 @@ export default function BackupRestoreScreen() {
     exportAll,
     setExportAll,
     animalIds,
-    setAnimalIds,
     includePreferences,
     setIncludePreferences,
-    busy,
     success,
     error,
-    customSelection,
+    toggleAnimal,
     animalSelectionLabel,
     successMessage,
     exportBackup,
-    confirmRestore,
+    exportDisabled,
+    exportLabel,
+    restoreLabel,
+    busy,
     chooseBackup,
-    copy,
     progress,
+    progressTitle,
+    progressMessage,
+    pendingRestore,
+    confirmPendingRestore,
+    cancelPendingRestore,
+    advancedOpen,
+    advancedLabel,
+    toggleAdvanced,
+    resetPresented,
+    setResetPresented,
+    confirmReset,
   } = useBackupRestore();
-  const [isAdvancedPresented, setIsAdvancedPresented] = useState(false);
-  const [pendingRestore, setPendingRestore] = useState<{
-    file: File;
-    summary: string;
-  }>();
-  const [showReset, setShowReset] = useState(false);
 
-  const askReset = () => setShowReset(true);
-
-  const exportDisabled = busy || (!exportAll && !customSelection);
+  usePreventRemove(Boolean(progress));
 
   return (
     <>
@@ -264,7 +268,7 @@ export default function BackupRestoreScreen() {
               animals={animals}
               animalLabel={animalSelectionLabel}
               animalIds={animalIds}
-              onAnimalIdsChange={setAnimalIds}
+              onToggleAnimal={toggleAnimal}
               includePreferences={includePreferences}
               onIncludePreferencesChange={setIncludePreferences}
             />
@@ -285,9 +289,7 @@ export default function BackupRestoreScreen() {
                   disabledContentColor: theme.textMuted,
                 }}
               >
-                <Text style={composeTextStyle("body")}>
-                  {busy ? t("backup.working") : t("backup.export")}
-                </Text>
+                <Text style={composeTextStyle("body")}>{exportLabel}</Text>
               </Button>
             </Column>
             <SectionFooter theme={theme} text={t("backup.exportFooter")} />
@@ -300,20 +302,14 @@ export default function BackupRestoreScreen() {
               ]}
             >
               <OutlinedButton
-                onClick={() =>
-                  chooseBackup((file, summary) =>
-                    setPendingRestore({ file, summary }),
-                  )
-                }
+                onClick={chooseBackup}
                 enabled={!busy}
                 colors={{
                   contentColor: theme.text,
                   disabledContentColor: theme.textMuted,
                 }}
               >
-                <Text style={composeTextStyle("body")}>
-                  {busy ? t("backup.restoring") : t("backup.restore")}
-                </Text>
+                <Text style={composeTextStyle("body")}>{restoreLabel}</Text>
               </OutlinedButton>
             </Column>
             <SectionFooter theme={theme} text={t("backup.restoreFooter")} />
@@ -327,23 +323,19 @@ export default function BackupRestoreScreen() {
 
             <ActionRow
               theme={theme}
-              title={
-                isAdvancedPresented
-                  ? t("backup.hideAdvanced")
-                  : t("backup.advanced")
-              }
+              title={advancedLabel}
               hint={t("a11y.advancedSettings.hint")}
-              onClick={() => setIsAdvancedPresented((value) => !value)}
+              onClick={toggleAdvanced}
             />
 
-            {isAdvancedPresented ? (
+            {advancedOpen ? (
               <>
                 <ActionRow
                   theme={theme}
                   title={t("settings.reset")}
                   hint={t("a11y.resetData.hint")}
                   color={theme.danger}
-                  onClick={askReset}
+                  onClick={() => setResetPresented(true)}
                 />
                 <SectionFooter theme={theme} text={t("settings.resetFooter")} />
               </>
@@ -352,21 +344,24 @@ export default function BackupRestoreScreen() {
         </Host>
       </ScrollView>
 
-      {progress ? <ProgressDialog theme={theme} copy={copy} /> : null}
+      {progress ? (
+        <ProgressDialog
+          theme={theme}
+          title={progressTitle}
+          message={progressMessage}
+        />
+      ) : null}
 
       {pendingRestore ? (
         <RestoreConfirmDialog
           theme={theme}
           pending={pendingRestore}
-          onConfirm={() => {
-            confirmRestore(pendingRestore.file);
-            setPendingRestore(undefined);
-          }}
-          onDismiss={() => setPendingRestore(undefined)}
+          onConfirm={confirmPendingRestore}
+          onDismiss={cancelPendingRestore}
         />
       ) : null}
 
-      {showReset ? (
+      {resetPresented ? (
         <View style={styles.dialogHost} pointerEvents="box-none">
           <Host matchContents seedColor={theme.primary}>
             <AlertDialog
@@ -375,7 +370,7 @@ export default function BackupRestoreScreen() {
                 titleContentColor: theme.text,
                 textContentColor: theme.textSecondary,
               }}
-              onDismissRequest={() => setShowReset(false)}
+              onDismissRequest={() => setResetPresented(false)}
             >
               <AlertDialog.Title>
                 <Text style={SECTION_LABEL} color={theme.text}>
@@ -392,10 +387,7 @@ export default function BackupRestoreScreen() {
               </AlertDialog.Text>
               <AlertDialog.ConfirmButton>
                 <TextButton
-                  onClick={() => {
-                    resetAppData();
-                    setShowReset(false);
-                  }}
+                  onClick={confirmReset}
                   colors={{ contentColor: theme.danger }}
                 >
                   <Text style={composeTextStyle("body")}>
@@ -405,7 +397,7 @@ export default function BackupRestoreScreen() {
               </AlertDialog.ConfirmButton>
               <AlertDialog.DismissButton>
                 <TextButton
-                  onClick={() => setShowReset(false)}
+                  onClick={() => setResetPresented(false)}
                   colors={{ contentColor: theme.textSecondary }}
                 >
                   <Text style={composeTextStyle("body")}>
@@ -476,7 +468,7 @@ function ToggleRow({
           role: "switch",
         }),
         semantics({
-          contentDescription: [title, hint].filter(Boolean).join(", "),
+          contentDescription: joinA11y([title, hint]),
           mergeDescendants: true,
         }),
         padding(Spacing.lg, Spacing.sm, Spacing.lg, Spacing.sm),
@@ -523,7 +515,7 @@ function ActionRow({
         defaultMinSize({ minHeight: ROW_MIN_HEIGHT }),
         clickable(onClick),
         semantics({
-          contentDescription: [title, hint].filter(Boolean).join(", "),
+          contentDescription: joinA11y([title, hint]),
           role: "button",
           mergeDescendants: true,
         }),

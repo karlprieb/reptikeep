@@ -16,9 +16,8 @@ import {
   menuActionDismissBehavior,
   tint,
 } from "@expo/ui/swift-ui/modifiers";
-import { File } from "expo-file-system";
 import { useNavigation } from "expo-router";
-import { useEffect, useState } from "react";
+import { useEffect, useEffectEvent } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -33,7 +32,6 @@ import { ThemedText } from "@/components/themed-text";
 import { Radius, Spacing } from "@/constants/theme";
 import { useBackupRestore } from "@/hooks/use-backup-restore";
 import { useTheme } from "@/hooks/use-theme";
-import { resetAppData } from "@/state/reset";
 
 const SCRIM_COLOR = "rgba(26, 20, 14, 0.4)";
 
@@ -47,38 +45,51 @@ export default function BackupRestoreScreen() {
     exportAll,
     setExportAll,
     animalIds,
-    setAnimalIds,
     includePreferences,
     setIncludePreferences,
     busy,
     progress,
     success,
     error,
-    customSelection,
+    toggleAnimal,
     animalSelectionLabel,
     successMessage,
     exportBackup,
-    confirmRestore,
+    exportDisabled,
+    exportLabel,
+    restoreLabel,
     chooseBackup,
-    copy,
+    progressTitle,
+    progressMessage,
+    pendingRestore,
+    confirmPendingRestore,
+    cancelPendingRestore,
+    advancedOpen,
+    advancedLabel,
+    toggleAdvanced,
+    resetPresented,
+    setResetPresented,
+    confirmReset,
   } = useBackupRestore();
-  const [isAdvancedPresented, setIsAdvancedPresented] = useState(false);
-  const [isResetPresented, setIsResetPresented] = useState(false);
 
-  const askRestore = (file: File, message: string) =>
-    Alert.alert(t("backup.restoreTitle"), message, [
-      { text: t("settings.cancel"), style: "cancel" },
+  const askRestore = useEffectEvent((summary: string) =>
+    Alert.alert(t("backup.restoreTitle"), summary, [
+      {
+        text: t("settings.cancel"),
+        style: "cancel",
+        onPress: cancelPendingRestore,
+      },
       {
         text: t("backup.restoreConfirm"),
         style: "destructive",
-        onPress: () => confirmRestore(file),
+        onPress: confirmPendingRestore,
       },
-    ]);
+    ]),
+  );
 
-  const handleReset = () => {
-    resetAppData();
-    setIsResetPresented(false);
-  };
+  useEffect(() => {
+    if (pendingRestore) askRestore(pendingRestore.summary);
+  }, [pendingRestore]);
 
   useEffect(() => {
     navigation.setOptions({
@@ -128,13 +139,7 @@ export default function BackupRestoreScreen() {
                       key={animal.id}
                       label={animal.name}
                       isOn={animalIds.includes(animal.id)}
-                      onIsOnChange={(on) =>
-                        setAnimalIds((current) =>
-                          on
-                            ? [...new Set([...current, animal.id])]
-                            : current.filter((id) => id !== animal.id),
-                        )
-                      }
+                      onIsOnChange={(on) => toggleAnimal(animal.id, on)}
                       modifiers={[
                         accessibilityHint(
                           t("a11y.backup.animal", { animalName: animal.name }),
@@ -165,12 +170,12 @@ export default function BackupRestoreScreen() {
               />
             )}
             <Button
-              label={busy ? t("backup.working") : t("backup.export")}
+              label={exportLabel}
               systemImage="square.and.arrow.up"
               onPress={exportBackup}
               modifiers={[
                 listRowBackground(theme.surface),
-                disabled(busy || (!exportAll && !customSelection)),
+                disabled(exportDisabled),
                 accessibilityHint(t("a11y.backup.export")),
               ]}
             />
@@ -188,9 +193,9 @@ export default function BackupRestoreScreen() {
             }
           >
             <Button
-              label={busy ? t("backup.restoring") : t("backup.restore")}
+              label={restoreLabel}
               systemImage="square.and.arrow.down"
-              onPress={() => chooseBackup(askRestore)}
+              onPress={chooseBackup}
               modifiers={[
                 listRowBackground(theme.surface),
                 disabled(busy),
@@ -212,13 +217,9 @@ export default function BackupRestoreScreen() {
           )}
           <Section>
             <Button
-              label={
-                isAdvancedPresented
-                  ? t("backup.hideAdvanced")
-                  : t("backup.advanced")
-              }
-              systemImage={isAdvancedPresented ? "chevron.up" : "chevron.down"}
-              onPress={() => setIsAdvancedPresented((value) => !value)}
+              label={advancedLabel}
+              systemImage={advancedOpen ? "chevron.up" : "chevron.down"}
+              onPress={toggleAdvanced}
               modifiers={[
                 listRowBackground(theme.surface),
                 accessibilityHint(t("a11y.advancedSettings.hint")),
@@ -226,7 +227,7 @@ export default function BackupRestoreScreen() {
             />
           </Section>
 
-          {isAdvancedPresented ? (
+          {advancedOpen ? (
             <Section
               footer={
                 <Text modifiers={[foregroundStyle(theme.textSecondary)]}>
@@ -237,15 +238,15 @@ export default function BackupRestoreScreen() {
               <ConfirmationDialog
                 title={t("settings.resetTitle")}
                 titleVisibility="visible"
-                isPresented={isResetPresented}
-                onIsPresentedChange={setIsResetPresented}
+                isPresented={resetPresented}
+                onIsPresentedChange={setResetPresented}
               >
                 <ConfirmationDialog.Trigger>
                   <Button
                     label={t("settings.reset")}
                     systemImage="trash"
                     role="destructive"
-                    onPress={() => setIsResetPresented(true)}
+                    onPress={() => setResetPresented(true)}
                     modifiers={[
                       tint(theme.danger),
                       foregroundStyle(theme.danger),
@@ -258,7 +259,7 @@ export default function BackupRestoreScreen() {
                   <Button
                     label={t("settings.resetConfirm")}
                     role="destructive"
-                    onPress={handleReset}
+                    onPress={confirmReset}
                   />
                   <Button label={t("settings.cancel")} role="cancel" />
                 </ConfirmationDialog.Actions>
@@ -277,23 +278,21 @@ export default function BackupRestoreScreen() {
           contentContainerStyle={styles.scrimContent}
           accessible
           accessibilityViewIsModal
-          accessibilityLabel={`${t(`backup.${copy}Title`)}. ${t(
-            `backup.${copy}Message`,
-          )}`}
+          accessibilityLabel={`${progressTitle}. ${progressMessage}`}
         >
           <View
             style={[styles.progressCard, { backgroundColor: theme.surface }]}
           >
             <ActivityIndicator size="large" color={theme.accentInk} />
             <ThemedText type="heading" style={styles.progressText}>
-              {t(`backup.${copy}Title`)}
+              {progressTitle}
             </ThemedText>
             <ThemedText
               type="body"
               themeColor="textSecondary"
               style={styles.progressText}
             >
-              {t(`backup.${copy}Message`)}
+              {progressMessage}
             </ThemedText>
           </View>
         </ScrollView>
