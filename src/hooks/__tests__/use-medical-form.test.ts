@@ -144,19 +144,23 @@ describe("useMedicalForm", () => {
     expect(result.current.error).toMatch(/11 MB/);
   });
 
-  it("does not add the same file twice", async () => {
-    pick("scan.pdf");
+  it("does not add the same file twice when each pick gets a fresh cache path", async () => {
+    const pickCopy = (copy: number) =>
+      jest.mocked(DocumentPicker.getDocumentAsync).mockResolvedValueOnce({
+        canceled: false,
+        assets: [{ uri: `file:///cache/${copy}/scan.pdf`, name: "scan.pdf" }],
+      } as never);
     jest
       .mocked(storage.inspectDocumentSource)
       .mockReturnValue({ extension: "pdf", size: 8 });
     const { result } = await renderHook(() =>
       useMedicalForm({ animalId: ANIMAL_ID }),
     );
+    pickCopy(1);
     await act(() => result.current.handlePickFiles());
+    pickCopy(2);
     await act(() => result.current.handlePickFiles());
 
-    expect(result.current.documents.map((row) => row.key)).toEqual([
-      "file:///scan.pdf",
-    ]);
+    expect(result.current.documents.map((row) => row.title)).toEqual(["scan"]);
   });
 });
