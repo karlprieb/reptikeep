@@ -14,10 +14,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   opens the reptile. On by default, with a toggle in Settings, and it never
   asks for notification permission.
 
+### Changed
+
+- Recent activity on Android now lists up to 20 records, the same as on
+  iPhone.
+
 ### Fixed
 
 - On Android, TalkBack now says what Cancel and Save do on every record
   form, naming the reptile the record is for.
+- On Android, a replaced reptile photo now shows straight away on the card,
+  the list and the profile, and empty screens show their icon and read their
+  button to TalkBack.
 
 ## [1.1.0] - 2026-11-17
 

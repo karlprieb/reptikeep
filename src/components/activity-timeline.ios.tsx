@@ -37,11 +37,14 @@ import {
   strokeBorder,
   tint,
 } from "@expo/ui/swift-ui/modifiers";
-import { router } from "expo-router";
-import { useCallback, useMemo } from "react";
-import { StyleSheet, useWindowDimensions } from "react-native";
+import { useCallback } from "react";
+import { StyleSheet } from "react-native";
 import { useTranslation } from "react-i18next";
 
+import type {
+  ActivityHistoryListProps,
+  ActivityPanelProps,
+} from "@/components/activity-timeline.types";
 import { EmptyStateContent } from "@/components/empty-state";
 import {
   ActivitySymbols,
@@ -50,36 +53,17 @@ import {
   Spacing,
   type SFSymbolName,
   type Theme,
-  StackAboveFontScale,
 } from "@/constants/theme";
 import { typeFont } from "@/constants/type-font";
+import { useActivityRow } from "@/hooks/use-activity-row";
 import { useTheme } from "@/hooks/use-theme";
-import { removeActivity } from "@/state/activity-stores";
-import { useAnimalDefaults } from "@/state/logging-defaults";
-import {
-  previousOfSameType,
-  type AnimalActivity,
-} from "@/utils/animal-activity";
-import { confirmDeleteActivity } from "@/utils/confirm-delete-activity";
-import { formatAbsoluteDate } from "@/utils/format-date";
-import { describeActivity, describeChange } from "@/utils/describe-activity";
-import { panelRowHeight } from "@/utils/panel-row";
+import { useTimelineLayout } from "@/hooks/use-timeline-layout";
+import { activityKey, type AnimalActivity } from "@/utils/animal-activity";
 import type { WeightUnit } from "@/utils/weight-unit";
 
-export const VISIBLE_LIMIT = 20;
-const BADGE_SIZE = 28;
-const BADGE_MAX_SCALE = 2;
+export type { ActivityHistoryListProps, ActivityPanelProps };
+
 const SYMBOL_RATIO = 0.54;
-const ROW_BLOCKS: Parameters<typeof panelRowHeight>[0] = [
-  ["body", 1],
-  ["bodyS", 2],
-];
-const STACKED_ROW_BLOCKS: Parameters<typeof panelRowHeight>[0] = [
-  ["body", 2],
-  ["data", 1],
-  ["bodyS", 2],
-  ["bodyS", 2],
-];
 
 const CHANGE_DIRECTION_SYMBOL: Record<"up" | "down" | "flat", SFSymbolName> = {
   up: "arrow.up.right",
@@ -110,28 +94,20 @@ function ActivityRow({
   textInset,
   rowHeight,
 }: ActivityRowProps) {
-  const { t } = useTranslation();
-  const typeName = t(`activity.type.${entry.type}`);
-  const date = formatAbsoluteDate(entry.occurredAt);
-  const { detail, flagged } = describeActivity(entry, t, unit);
-  const change = describeChange(entry, previous, theme, t, unit);
-  const animalId = entry.record.animalId;
-
-  const openDetail = () =>
-    router.push(
-      `/animal/${animalId}/activity?type=${entry.type}&activityId=${entry.id}`,
-    );
-
-  const openEdit = () =>
-    router.push(`/animal/${animalId}/${entry.type}?activityId=${entry.id}`);
-
-  const confirmDelete = () =>
-    confirmDeleteActivity(
-      t,
-      typeName,
-      () => removeActivity(entry.type, entry.id),
-      entry.type === "medical",
-    );
+  const {
+    typeName,
+    date,
+    detail,
+    flagged,
+    change,
+    a11yLabel,
+    a11yHint,
+    editLabel,
+    deleteLabel,
+    openDetail,
+    openEdit,
+    confirmDelete,
+  } = useActivityRow(entry, previous, unit);
 
   const title = (
     <Text
@@ -218,12 +194,8 @@ function ActivityRow({
             onTapGesture(openDetail),
             accessibilityElement("combine"),
             accessibilityAddTraits(["isButton"]),
-            accessibilityLabel(
-              [typeName, date, detail, change?.spoken]
-                .filter((part): part is string => Boolean(part))
-                .join(", "),
-            ),
-            accessibilityHint(t("timeline.openHint")),
+            accessibilityLabel(a11yLabel),
+            accessibilityHint(a11yHint),
           ]}
         >
           <ZStack modifiers={[frame({ width: badgeSize, height: badgeSize })]}>
@@ -285,7 +257,7 @@ function ActivityRow({
 
       <SwipeActions.Actions edge="leading">
         <Button
-          label={t("common.edit")}
+          label={editLabel}
           systemImage="square.and.pencil"
           onPress={openEdit}
           modifiers={[tint(theme.primary)]}
@@ -294,7 +266,7 @@ function ActivityRow({
 
       <SwipeActions.Actions edge="trailing">
         <Button
-          label={t("common.delete")}
+          label={deleteLabel}
           systemImage="trash"
           onPress={confirmDelete}
           modifiers={[tint(theme.danger)]}
@@ -305,21 +277,20 @@ function ActivityRow({
 }
 
 function SeeAllRow({
-  count,
+  label,
+  hint,
   theme,
   rowHeight,
   textInset,
   onPress,
 }: {
-  count: number;
+  label: string;
+  hint: string;
   theme: Theme;
   rowHeight: number;
   textInset: number;
   onPress: () => void;
 }) {
-  const { t } = useTranslation();
-  const label = t("timeline.showAll", { count });
-
   return (
     <VStack
       spacing={0}
@@ -344,7 +315,7 @@ function SeeAllRow({
           accessibilityElement("combine"),
           accessibilityAddTraits(["isButton"]),
           accessibilityLabel(label),
-          accessibilityHint(t("timeline.showAllHint")),
+          accessibilityHint(hint),
         ]}
       >
         <VStack
@@ -369,38 +340,21 @@ function SeeAllRow({
 
 const HISTORY_OVERSCAN = 4;
 
-export type ActivityHistoryListProps = {
-  entries: AnimalActivity[];
-  animalId: string;
-  background?: string;
-};
-
 export function ActivityHistoryList({
   entries,
   animalId,
   background,
 }: ActivityHistoryListProps) {
   const theme = useTheme();
-  const { fontScale } = useWindowDimensions();
-  const { weightUnit } = useAnimalDefaults(animalId);
-
-  const badgeSize = Math.round(
-    BADGE_SIZE * Math.min(fontScale, BADGE_MAX_SCALE),
-  );
-  const stacked = fontScale >= StackAboveFontScale;
-  const rowHeight = panelRowHeight(
-    stacked ? STACKED_ROW_BLOCKS : ROW_BLOCKS,
-    fontScale,
-    badgeSize,
-  );
+  const { weightUnit, previous, badgeSize, stacked, rowHeight } =
+    useTimelineLayout(animalId, entries);
   const textInset = Spacing.md + badgeSize + Spacing.sm;
-  const previous = useMemo(() => previousOfSameType(entries), [entries]);
 
   const renderRow = useCallback(
     ({ item, index }: { item: AnimalActivity; index: number }) => (
       <ActivityRow
         entry={item}
-        previous={previous[`${item.type}:${item.id}`]}
+        previous={previous[activityKey(item)]}
         theme={theme}
         unit={weightUnit}
         badgeSize={badgeSize}
@@ -429,7 +383,7 @@ export function ActivityHistoryList({
       >
         <List.ForEach
           data={entries}
-          keyExtractor={(entry) => `${entry.type}:${entry.id}`}
+          keyExtractor={activityKey}
           estimatedItemSize={rowHeight}
           overscanCount={HISTORY_OVERSCAN}
         >
@@ -439,15 +393,6 @@ export function ActivityHistoryList({
     </Host>
   );
 }
-
-export type ActivityPanelProps = {
-  entries: AnimalActivity[];
-  animalId: string;
-  animalName: string;
-  onAddActivity: () => void;
-  limit?: number;
-  onSeeAll?: () => void;
-};
 
 export function ActivityPanel({
   entries,
@@ -459,24 +404,16 @@ export function ActivityPanel({
 }: ActivityPanelProps) {
   const theme = useTheme();
   const { t } = useTranslation();
-  const { fontScale } = useWindowDimensions();
-  const { weightUnit } = useAnimalDefaults(animalId);
-
-  const badgeSize = Math.round(
-    BADGE_SIZE * Math.min(fontScale, BADGE_MAX_SCALE),
-  );
-  const stacked = fontScale >= StackAboveFontScale;
-  const visible = limit === undefined ? entries : entries.slice(0, limit);
-  const seeAll = onSeeAll && entries.length > visible.length ? onSeeAll : null;
-
-  const textInset = Spacing.md + badgeSize + Spacing.sm;
-
-  const previous = useMemo(() => previousOfSameType(entries), [entries]);
-  const rowHeight = panelRowHeight(
-    stacked ? STACKED_ROW_BLOCKS : ROW_BLOCKS,
-    fontScale,
+  const {
+    weightUnit,
+    previous,
     badgeSize,
-  );
+    stacked,
+    rowHeight,
+    visible,
+    seeAll,
+  } = useTimelineLayout(animalId, entries, limit, onSeeAll);
+  const textInset = Spacing.md + badgeSize + Spacing.sm;
   const panelHeight = rowHeight * (visible.length + (seeAll ? 1 : 0));
 
   const panel = [
@@ -521,9 +458,9 @@ export function ActivityPanel({
         >
           {visible.map((entry, index) => (
             <ActivityRow
-              key={`${entry.type}:${entry.id}`}
+              key={activityKey(entry)}
               entry={entry}
-              previous={previous[`${entry.type}:${entry.id}`]}
+              previous={previous[activityKey(entry)]}
               theme={theme}
               unit={weightUnit}
               badgeSize={badgeSize}
@@ -537,11 +474,12 @@ export function ActivityPanel({
           {seeAll ? (
             <SeeAllRow
               key="see-all"
-              count={entries.length}
+              label={seeAll.label}
+              hint={seeAll.hint}
               theme={theme}
               rowHeight={rowHeight}
               textInset={textInset}
-              onPress={seeAll}
+              onPress={seeAll.onPress}
             />
           ) : null}
         </List>

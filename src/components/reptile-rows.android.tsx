@@ -21,6 +21,7 @@ import { router } from "expo-router";
 import { Image, StyleSheet } from "react-native";
 import { useTranslation } from "react-i18next";
 
+import type { ReptileRowsProps } from "@/components/reptile-rows.types";
 import { Radius, Spacing, type Theme } from "@/constants/theme";
 import {
   composeSexSymbolStyle,
@@ -28,9 +29,11 @@ import {
 } from "@/constants/type-font-compose";
 import type { Animal } from "@/state/animal";
 import { useTheme } from "@/hooks/use-theme";
-import { SEX_SYMBOLS } from "@/utils/animal-card-status";
-import { getAnimalPhotoUri } from "@/utils/animal-photo-storage";
-import { feedingStatus } from "@/utils/feeding-status";
+import { buildAnimalRowModel } from "@/utils/animal-card-model";
+import { useAnimalPhotoUri } from "@/utils/animal-photo-storage";
+import { joinA11y } from "@/utils/a11y";
+
+export type { ReptileRowsProps };
 
 const THUMBNAIL_SIZE = 56;
 
@@ -73,25 +76,15 @@ function ReptileRow({
   last,
 }: ReptileRowProps) {
   const { t } = useTranslation();
-  const feeding = feedingStatus(t, lastFedAt, animal.feedingSchedule);
+  const photoUri = useAnimalPhotoUri(animal.photo ?? "");
+  const { feeding, symbol, monogram, label, hint, href } = buildAnimalRowModel(
+    t,
+    animal,
+    lastFedAt,
+  );
   const feedingColor = feeding.overdue ? theme.danger : theme.textSecondary;
-  const symbol = SEX_SYMBOLS[animal.sex];
-  const sex = animal.sex === "unknown" ? null : t(`sex.${animal.sex}`);
-  const monogram = animal.name.trim().slice(0, 1).toLocaleUpperCase();
 
-  const hint = t("a11y.animalCard.hint", { animalName: animal.name });
-  const label = [
-    animal.name,
-    animal.commonName,
-    animal.scientificName,
-    sex,
-    feeding.line,
-    hint,
-  ]
-    .filter((part): part is string => Boolean(part))
-    .join(", ");
-
-  const openDetail = () => router.push(`/animal/${animal.id}`);
+  const openDetail = () => router.push(href);
 
   return (
     <Surface
@@ -102,7 +95,7 @@ function ReptileRow({
       modifiers={[
         fillMaxWidth(),
         semantics({
-          contentDescription: label,
+          contentDescription: joinA11y([label, hint]),
           role: "button",
           mergeDescendants: true,
         }),
@@ -127,7 +120,7 @@ function ReptileRow({
             {animal.photo ? (
               <RNHostView modifiers={[fillMaxSize()]}>
                 <Image
-                  source={{ uri: getAnimalPhotoUri(animal.photo) }}
+                  source={{ uri: photoUri }}
                   style={styles.thumbnail}
                   resizeMode="cover"
                   accessibilityIgnoresInvertColors
@@ -173,11 +166,6 @@ function ReptileRow({
     </Surface>
   );
 }
-
-export type ReptileRowsProps = {
-  animals: Animal[];
-  lastFed?: Record<string, string>;
-};
 
 export function ReptileRows({ animals, lastFed }: ReptileRowsProps) {
   const theme = useTheme();

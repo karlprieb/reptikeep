@@ -1,7 +1,7 @@
 import { act, fireEvent, render, waitFor } from "@testing-library/react-native";
 import { router } from "expo-router";
 
-import { VISIBLE_LIMIT } from "@/components/activity-timeline";
+import { VISIBLE_LIMIT } from "@/components/activity-timeline.types";
 import { AnimalDetail } from "@/components/animal-detail";
 import type { Animal } from "@/state/animal";
 import { careSchedules$ } from "@/state/care-schedule";
@@ -10,6 +10,7 @@ import { feedingStore } from "@/state/feeding";
 import { habitatStore } from "@/state/habitat";
 import { shedStore } from "@/state/shed";
 import { weightStore } from "@/state/weight";
+import { formatAbsoluteDate } from "@/utils/format-date";
 import i18n from "@/i18n";
 
 const ANIMAL_ID = "1";
@@ -769,6 +770,35 @@ describe("AnimalDetail weight trend", () => {
       ).toBeTruthy();
     });
     expect(queryByText(`${month}/${day}`)).toBeNull();
+
+    await act(async () => {
+      await i18n.changeLanguage("en");
+    });
+  });
+
+  it("relabels the date range when the language changes while it is on screen", async () => {
+    await logWeights([
+      { id: "a", days: 60, weight: 400 },
+      { id: "b", days: 30, weight: 430 },
+    ]);
+
+    const { getByText, queryByText } = await renderDetail(
+      makeAnimal({ id: ANIMAL_ID, name: "Iggy" }),
+    );
+
+    const span = () =>
+      `${formatAbsoluteDate(daysAgo(60))} – ${formatAbsoluteDate(daysAgo(30))}`;
+    const english = span();
+    expect(getByText(english)).toBeTruthy();
+
+    await act(async () => {
+      await i18n.changeLanguage("pt-BR");
+    });
+
+    await waitFor(() => {
+      expect(getByText(span())).toBeTruthy();
+    });
+    expect(queryByText(english)).toBeNull();
 
     await act(async () => {
       await i18n.changeLanguage("en");

@@ -26,43 +26,22 @@ import {
 } from "@expo/ui/swift-ui/modifiers";
 import { memo } from "react";
 import { Pressable, StyleSheet, useWindowDimensions } from "react-native";
-import { useTranslation } from "react-i18next";
 
+import type { AnimalCardProps } from "@/components/animal-card.types";
 import {
   ActivitySymbols,
   Radius,
   Spacing,
   type SFSymbolName,
-  type Theme,
 } from "@/constants/theme";
 import { typeFont } from "@/constants/type-font";
-import type { Animal } from "@/state/animal";
-import type { CareSchedule } from "@/state/care-schedule";
-import { SEX_SYMBOLS } from "@/utils/animal-card-status";
-import {
-  buildAnimalCardModel,
-  type OverdueTaskId,
-} from "@/utils/animal-card-model";
-import { useAnimalPhotoUri } from "@/utils/animal-photo-storage";
+import { useAnimalCard } from "@/hooks/use-animal-card";
+import type { OverdueTaskId } from "@/utils/animal-card-model";
 
 const SCRIM_GRADIENT_COLORS = ["rgba(14, 9, 4, 1)", "rgba(14, 9, 4, 0)"];
-const ON_PHOTO_TEXT = "#FFFFFF";
-const ON_PHOTO_TEXT_SECONDARY = "rgba(255, 255, 255, 0.82)";
 const ICON_MAX_SCALE = 2;
 
-export type AnimalCardProps = {
-  animal: Animal;
-  width: number;
-  height: number;
-  theme: Theme;
-  lastFedAt?: string;
-  waterSchedule?: CareSchedule;
-  lastWaterChangeAt?: string;
-  cleaningSchedule?: CareSchedule;
-  lastCleanAt?: string;
-  placeholderLayout?: "compact" | "grid";
-  onPress: () => void;
-};
+export type { AnimalCardProps };
 
 const TASK_ICONS: Record<OverdueTaskId, SFSymbolName> = {
   feed: ActivitySymbols.feed,
@@ -71,40 +50,28 @@ const TASK_ICONS: Record<OverdueTaskId, SFSymbolName> = {
 };
 
 function AnimalCardBase({
-  animal,
   width,
   height,
   theme,
-  lastFedAt,
-  waterSchedule,
-  lastWaterChangeAt,
-  cleaningSchedule,
-  lastCleanAt,
   placeholderLayout = "grid",
   onPress,
+  ...props
 }: AnimalCardProps) {
-  const { t } = useTranslation();
+  const { animal } = props;
   const { fontScale } = useWindowDimensions();
-  const photoUri = useAnimalPhotoUri(animal.photo ?? "");
   const iconWidth = Spacing.md * Math.min(fontScale, ICON_MAX_SCALE);
-  const isPlaceholder = !animal.photo;
-  const monogram = animal.name.trim().slice(0, 1).toLocaleUpperCase();
-  const symbol = SEX_SYMBOLS[animal.sex];
-  const hint = t("a11y.animalCard.hint", { animalName: animal.name });
-  const titleColor = isPlaceholder ? theme.text : ON_PHOTO_TEXT;
-  const subtitleColor = isPlaceholder
-    ? theme.textSecondary
-    : ON_PHOTO_TEXT_SECONDARY;
-
-  const { feeding, overdueTasks, label } = buildAnimalCardModel(t, {
-    animal,
-    lastFedAt,
-    waterSchedule,
-    lastWaterChangeAt,
-    cleaningSchedule,
-    lastCleanAt,
-  });
-  const feedingColor = feeding.overdue ? theme.danger : subtitleColor;
+  const {
+    photoUri,
+    monogram,
+    symbol,
+    label,
+    hint,
+    titleColor,
+    subtitleColor,
+    feeding,
+    feedingColor,
+    overdueTasks,
+  } = useAnimalCard(props, theme);
 
   return (
     <Pressable

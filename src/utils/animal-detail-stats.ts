@@ -4,6 +4,7 @@ import type { Animal } from "@/state/animal";
 import type { AnimalActivity } from "@/utils/animal-activity";
 import { formatAbsoluteDate } from "@/utils/format-date";
 import { formatWeight, formatWeightDelta } from "@/utils/format-number";
+import { joinA11y } from "@/utils/a11y";
 import { relativeLine } from "@/utils/relative-date";
 import type { WeightUnit } from "@/utils/weight-unit";
 import type { WeightChartData } from "@/utils/weight-chart";
@@ -55,10 +56,27 @@ export function buildWeightTrend(
   };
 }
 
+export function weightTrendSummaryLabel(
+  t: TFunction,
+  trend: { window: string | null; summary: string },
+): string {
+  return joinA11y([t("weightTrend.title"), trend.window, trend.summary]);
+}
+
 export function buildIdentityLabel(animal: Animal, sex: string | null) {
-  return [animal.name, animal.commonName, animal.scientificName, sex]
-    .filter((part): part is string => Boolean(part))
-    .join(", ");
+  return joinA11y([animal.name, animal.commonName, animal.scientificName, sex]);
+}
+
+export function pairStats(stats: Stat[]): Stat[][] {
+  return stats.reduce<Stat[][]>((rows, stat, index) => {
+    if (index % 2 === 0) rows.push([stat]);
+    else rows[rows.length - 1].push(stat);
+    return rows;
+  }, []);
+}
+
+export function statA11yLabel(stat: Stat): string {
+  return joinA11y([stat.label, stat.value, stat.secondary]);
 }
 
 export function buildDateStats(animal: Animal, t: TFunction): Stat[] {

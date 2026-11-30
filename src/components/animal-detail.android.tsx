@@ -1,4 +1,3 @@
-import { router } from "expo-router";
 import {
   Box,
   Column,
@@ -22,21 +21,23 @@ import {
 } from "@expo/ui/jetpack-compose/modifiers";
 import { LinearGradient } from "expo-linear-gradient";
 import { Image, StyleSheet, View, useWindowDimensions } from "react-native";
-import { useTranslation } from "react-i18next";
 
-import { ActivityPanel, VISIBLE_LIMIT } from "@/components/activity-timeline";
-import { ActivityTypeFilter } from "@/components/activity-type-filter";
-import { ThemedText } from "@/components/themed-text";
+import {
+  PlainIdentity,
+  TimelineSection,
+  WeightTrendSection,
+} from "@/components/animal-detail-sections";
+import type { AnimalDetailProps } from "@/components/animal-detail.types";
 import { Radius, Spacing, type Theme } from "@/constants/theme";
 import { composeTextStyle } from "@/constants/type-font-compose";
 import { useAnimalDetail } from "@/hooks/use-animal-detail";
-import type { Stat } from "@/utils/animal-detail-stats";
+import { statA11yLabel, type Stat } from "@/utils/animal-detail-stats";
 import { useTheme } from "@/hooks/use-theme";
-import type { Animal } from "@/state/animal";
-import { getAnimalPhotoUri } from "@/utils/animal-photo-storage";
-import { WeightTrendChart } from "@/components/weight-trend-chart";
+import { useAnimalPhotoUri } from "@/utils/animal-photo-storage";
 
 const GRADIENT_BAND_FRACTION = 0.55;
+
+export type { AnimalDetailProps };
 
 function hexToRgb(hex: string): string {
   const value = hex.replace("#", "");
@@ -73,14 +74,6 @@ function HeroScrim({
   );
 }
 
-function pairs(stats: Stat[]): Stat[][] {
-  return stats.reduce<Stat[][]>((rows, stat, index) => {
-    if (index % 2 === 0) rows.push([stat]);
-    else rows[rows.length - 1].push(stat);
-    return rows;
-  }, []);
-}
-
 function StatBox({ stat, theme }: { stat: Stat; theme: Theme }) {
   return (
     <Column
@@ -93,9 +86,7 @@ function StatBox({ stat, theme }: { stat: Stat; theme: Theme }) {
         border(StyleSheet.hairlineWidth, theme.border),
         padding(Spacing.md, Spacing.md, Spacing.md, Spacing.md),
         semantics({
-          contentDescription: [stat.label, stat.value, stat.secondary]
-            .filter((part): part is string => Boolean(part))
-            .join(", "),
+          contentDescription: statA11yLabel(stat),
           mergeDescendants: true,
         }),
       ]}
@@ -145,29 +136,12 @@ function StatRow({ row, theme }: { row: Stat[]; theme: Theme }) {
   );
 }
 
-export type AnimalDetailProps = {
-  animal: Animal;
-  onAddActivity: () => void;
-};
-
 export function AnimalDetail({ animal, onAddActivity }: AnimalDetailProps) {
   const theme = useTheme();
-  const { t } = useTranslation();
   const { width: windowWidth } = useWindowDimensions();
-  const {
-    types,
-    setTypeFilter,
-    activeType,
-    shown,
-    panelReserve,
-    holdPanelHeight,
-    trend,
-    sex,
-    weightTrend,
-    identityLabel,
-    dateStats,
-    currentStats,
-  } = useAnimalDetail(animal);
+  const photoUri = useAnimalPhotoUri(animal.photo ?? "");
+  const detail = useAnimalDetail(animal);
+  const { sex, identityLabel, statRows } = detail;
   const gradientBand = windowWidth * GRADIENT_BAND_FRACTION;
 
   return (
@@ -183,7 +157,7 @@ export function AnimalDetail({ animal, onAddActivity }: AnimalDetailProps) {
           >
             <RNHostView modifiers={[width(windowWidth), height(windowWidth)]}>
               <Image
-                source={{ uri: getAnimalPhotoUri(animal.photo) }}
+                source={{ uri: photoUri }}
                 style={styles.photo}
                 resizeMode="cover"
                 accessible
@@ -250,28 +224,11 @@ export function AnimalDetail({ animal, onAddActivity }: AnimalDetailProps) {
           </Box>
         </Host>
       ) : (
-        <View style={styles.identityPlain} accessibilityLabel={identityLabel}>
-          <ThemedText type="display">{animal.name}</ThemedText>
-          {animal.commonName ? (
-            <ThemedText type="bodyL" themeColor="textSecondary">
-              {animal.commonName}
-            </ThemedText>
-          ) : null}
-          {animal.scientificName ? (
-            <ThemedText
-              type="bodyS"
-              themeColor="textSecondary"
-              style={styles.scientificName}
-            >
-              {animal.scientificName}
-            </ThemedText>
-          ) : null}
-          {sex ? (
-            <ThemedText type="bodyS" themeColor="textMuted">
-              {sex}
-            </ThemedText>
-          ) : null}
-        </View>
+        <PlainIdentity
+          animal={animal}
+          sex={sex}
+          identityLabel={identityLabel}
+        />
       )}
 
       <View style={styles.statGrid}>
@@ -283,88 +240,31 @@ export function AnimalDetail({ animal, onAddActivity }: AnimalDetailProps) {
             verticalArrangement={{ spacedBy: Spacing.md }}
             modifiers={[fillMaxWidth()]}
           >
-            {[...pairs(dateStats), ...pairs(currentStats)].map((row) => (
+            {statRows.map((row) => (
               <StatRow key={row[0].key} row={row} theme={theme} />
             ))}
           </Column>
         </Host>
       </View>
 
-      {trend ? (
-        <View style={styles.weightTrend}>
-          <WeightTrendChart
-            title={t("weightTrend.title")}
-            points={weightTrend.points}
-            span={trend.span}
-            change={trend.change}
-            direction={trend.direction}
-            window={trend.window}
-            summaryLabel={[t("weightTrend.title"), trend.window, trend.summary]
-              .filter((part): part is string => Boolean(part))
-              .join(", ")}
-          />
-        </View>
-      ) : null}
+      <WeightTrendSection {...detail} />
 
-      <View style={styles.timeline}>
-        <ThemedText type="heading">{t("timeline.title")}</ThemedText>
-
-        {types.length > 1 ? (
-          <ActivityTypeFilter
-            types={types}
-            selected={activeType}
-            onSelect={setTypeFilter}
-          />
-        ) : null}
-
-        <View style={{ minHeight: panelReserve }}>
-          <View onLayout={holdPanelHeight}>
-            <ActivityPanel
-              entries={shown}
-              animalId={animal.id}
-              animalName={animal.name}
-              onAddActivity={onAddActivity}
-              limit={VISIBLE_LIMIT}
-              onSeeAll={() =>
-                router.push(
-                  activeType
-                    ? `/animal/${animal.id}/history?type=${activeType}`
-                    : `/animal/${animal.id}/history`,
-                )
-              }
-            />
-          </View>
-        </View>
-      </View>
+      <TimelineSection
+        animal={animal}
+        onAddActivity={onAddActivity}
+        {...detail}
+      />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  identityPlain: {
-    paddingHorizontal: Spacing.md,
-    paddingTop: Spacing.lg,
-    paddingBottom: Spacing.xs,
-    gap: Spacing["2xs"],
-  },
-  scientificName: {
-    fontStyle: "italic",
-  },
   statGrid: {
     paddingHorizontal: Spacing.md,
     paddingTop: Spacing.md,
   },
   statHost: {
     width: "100%",
-  },
-  weightTrend: {
-    paddingHorizontal: Spacing.md,
-    paddingTop: Spacing.md,
-  },
-  timeline: {
-    paddingHorizontal: Spacing.md,
-    paddingTop: Spacing.lg,
-    gap: Spacing.sm,
   },
   photo: {
     width: "100%",

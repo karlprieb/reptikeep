@@ -2,7 +2,8 @@ import { act, fireEvent, render } from "@testing-library/react-native";
 import { router } from "expo-router";
 import { Alert } from "react-native";
 
-import { ActivityPanel, VISIBLE_LIMIT } from "@/components/activity-timeline";
+import { ActivityPanel } from "@/components/activity-timeline";
+import { VISIBLE_LIMIT } from "@/components/activity-timeline.types";
 import { shedStore, type ShedActivity } from "@/state/shed";
 import type { AnimalActivity } from "@/utils/animal-activity";
 

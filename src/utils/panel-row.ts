@@ -1,5 +1,28 @@
 import { Spacing, Typography, type TypographyAlias } from "@/constants/theme";
 
+export const ACTIVITY_ROW_BLOCKS: [TypographyAlias, number][] = [
+  ["body", 1],
+  ["bodyS", 2],
+];
+
+export const STACKED_ACTIVITY_ROW_BLOCKS: [TypographyAlias, number][] = [
+  ["body", 2],
+  ["data", 1],
+  ["bodyS", 2],
+  ["bodyS", 2],
+];
+
+export const BADGE_SIZE = 28;
+export const BADGE_MAX_SCALE = 2;
+
+export function scaledBadge(
+  diameter: number,
+  fontScale: number,
+  maxScale: number,
+): number {
+  return Math.round(diameter * Math.min(fontScale, maxScale));
+}
+
 export function panelRowHeight(
   blocks: [TypographyAlias, number][],
   fontScale: number,

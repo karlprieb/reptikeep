@@ -2,8 +2,27 @@ import type { TFunction } from "i18next";
 
 import type { Animal } from "@/state/animal";
 import type { CareSchedule } from "@/state/care-schedule";
-import { overdueRoutines } from "@/utils/animal-card-status";
-import { feedingStatus } from "@/utils/feeding-status";
+import { overdueRoutines, SEX_SYMBOLS } from "@/utils/animal-card-status";
+import { feedingStatus, type FeedingStatus } from "@/utils/feeding-status";
+import { joinA11y } from "@/utils/a11y";
+
+export function animalMonogram(name: string): string {
+  return name.trim().slice(0, 1).toLocaleUpperCase();
+}
+
+export function animalSexLabel(t: TFunction, sex: Animal["sex"]) {
+  return sex === "unknown" ? null : t(`sex.${sex}`);
+}
+
+function feedingA11yLine(
+  t: TFunction,
+  feeding: FeedingStatus,
+  lastFedAt?: string,
+): string {
+  return lastFedAt && !feeding.overdue
+    ? `${t("detail.lastFed")} ${feeding.line}`
+    : feeding.line;
+}
 
 export type OverdueTaskId = "feed" | "water" | "cleaning";
 
@@ -27,7 +46,7 @@ export function buildAnimalCardModel(
     lastCleanAt,
   }: AnimalCardModelInput,
 ) {
-  const sex = animal.sex === "unknown" ? null : t(`sex.${animal.sex}`);
+  const sex = animalSexLabel(t, animal.sex);
   const feeding = feedingStatus(t, lastFedAt, animal.feedingSchedule);
   const { water, cleaning } = overdueRoutines({
     feedingSchedule: animal.feedingSchedule,
@@ -48,7 +67,7 @@ export function buildAnimalCardModel(
   const status =
     overdueTasks.length > 0
       ? overdueTasks.map((task) => task.label)
-      : [lastFedAt ? `${t("detail.lastFed")} ${feeding.line}` : feeding.line];
+      : [feedingA11yLine(t, feeding, lastFedAt)];
   const label = [
     animal.name,
     animal.commonName,
@@ -60,4 +79,27 @@ export function buildAnimalCardModel(
     .join(", ");
 
   return { feeding, overdueTasks, label };
+}
+
+export function buildAnimalRowModel(
+  t: TFunction,
+  animal: Animal,
+  lastFedAt?: string,
+) {
+  const feeding = feedingStatus(t, lastFedAt, animal.feedingSchedule);
+
+  return {
+    feeding,
+    symbol: SEX_SYMBOLS[animal.sex],
+    monogram: animalMonogram(animal.name),
+    label: joinA11y([
+      animal.name,
+      animal.commonName,
+      animal.scientificName,
+      animalSexLabel(t, animal.sex),
+      feedingA11yLine(t, feeding, lastFedAt),
+    ]),
+    hint: t("a11y.animalCard.hint", { animalName: animal.name }),
+    href: `/animal/${animal.id}` as const,
+  };
 }

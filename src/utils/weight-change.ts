@@ -1,3 +1,4 @@
+import type { Theme } from "@/constants/theme";
 import type { ActivityRecord } from "@/state/activity-store";
 
 const IMPLAUSIBLE_CHANGE_RATIO = 0.5;
@@ -47,4 +48,13 @@ export function weightChange(
       previousGrams > 0 &&
       Math.abs(deltaGrams) / previousGrams > IMPLAUSIBLE_CHANGE_RATIO,
   };
+}
+
+export function weightChangeColor(
+  direction: "up" | "down" | "flat",
+  theme: Theme,
+): string {
+  if (direction === "up") return theme.success;
+  if (direction === "down") return theme.danger;
+  return theme.textSecondary;
 }

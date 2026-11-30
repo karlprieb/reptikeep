@@ -1,4 +1,3 @@
-import { router } from "expo-router";
 import {
   HStack,
   Host,
@@ -26,29 +25,23 @@ import {
   strokeBorder,
 } from "@expo/ui/swift-ui/modifiers";
 import { StyleSheet, View, useWindowDimensions } from "react-native";
-import { useTranslation } from "react-i18next";
 
-import { ActivityPanel, VISIBLE_LIMIT } from "@/components/activity-timeline";
-import { ActivityTypeFilter } from "@/components/activity-type-filter";
-import { ThemedText } from "@/components/themed-text";
+import {
+  PlainIdentity,
+  TimelineSection,
+  WeightTrendSection,
+} from "@/components/animal-detail-sections";
+import type { AnimalDetailProps } from "@/components/animal-detail.types";
 import { Radius, Spacing, type Theme } from "@/constants/theme";
 import { typeFont, typeStyle } from "@/constants/type-font";
 import { useAnimalDetail } from "@/hooks/use-animal-detail";
-import type { Stat } from "@/utils/animal-detail-stats";
+import { statA11yLabel, type Stat } from "@/utils/animal-detail-stats";
 import { useTheme } from "@/hooks/use-theme";
-import type { Animal } from "@/state/animal";
 import { useAnimalPhotoUri } from "@/utils/animal-photo-storage";
-import { WeightTrendChart } from "@/components/weight-trend-chart";
 
 const GRADIENT_BAND_FRACTION = 0.55;
 
-function pairs(stats: Stat[]): Stat[][] {
-  return stats.reduce<Stat[][]>((rows, stat, index) => {
-    if (index % 2 === 0) rows.push([stat]);
-    else rows[rows.length - 1].push(stat);
-    return rows;
-  }, []);
-}
+export type { AnimalDetailProps };
 
 type StatBoxProps = {
   stat: Stat;
@@ -73,11 +66,7 @@ function StatBox({ stat, theme }: StatBoxProps) {
           cornerRadius: Radius.lg,
         }),
         accessibilityElement("combine"),
-        accessibilityLabel(
-          [stat.label, stat.value, stat.secondary]
-            .filter((part): part is string => Boolean(part))
-            .join(", "),
-        ),
+        accessibilityLabel(statA11yLabel(stat)),
       ]}
     >
       <VStack
@@ -123,63 +112,12 @@ function StatBox({ stat, theme }: StatBoxProps) {
   );
 }
 
-type PlainIdentityProps = {
-  animal: Animal;
-  sex: string | null;
-  identityLabel: string;
-};
-
-function PlainIdentity({ animal, sex, identityLabel }: PlainIdentityProps) {
-  return (
-    <View style={styles.identityPlain} accessibilityLabel={identityLabel}>
-      <ThemedText type="display">{animal.name}</ThemedText>
-      {animal.commonName ? (
-        <ThemedText type="bodyL" themeColor="textSecondary">
-          {animal.commonName}
-        </ThemedText>
-      ) : null}
-      {animal.scientificName ? (
-        <ThemedText
-          type="bodyS"
-          themeColor="textSecondary"
-          style={styles.scientificName}
-        >
-          {animal.scientificName}
-        </ThemedText>
-      ) : null}
-      {sex ? (
-        <ThemedText type="bodyS" themeColor="textMuted">
-          {sex}
-        </ThemedText>
-      ) : null}
-    </View>
-  );
-}
-
-export type AnimalDetailProps = {
-  animal: Animal;
-  onAddActivity: () => void;
-};
-
 export function AnimalDetail({ animal, onAddActivity }: AnimalDetailProps) {
   const theme = useTheme();
-  const { t } = useTranslation();
   const { width } = useWindowDimensions();
   const photoUri = useAnimalPhotoUri(animal.photo ?? "");
-  const {
-    types,
-    setTypeFilter,
-    activeType,
-    shown,
-    panelReserve,
-    holdPanelHeight,
-    trend,
-    sex,
-    weightTrend,
-    identityLabel,
-    dateStats,
-    currentStats,
-  } = useAnimalDetail(animal);
+  const detail = useAnimalDetail(animal);
+  const { sex, identityLabel, statRows } = detail;
   const gradientBand = width * GRADIENT_BAND_FRACTION;
 
   return (
@@ -288,7 +226,7 @@ export function AnimalDetail({ animal, onAddActivity }: AnimalDetailProps) {
             spacing={Spacing.md}
             modifiers={[frame({ maxWidth: Infinity })]}
           >
-            {[...pairs(dateStats), ...pairs(currentStats)].map((row) => (
+            {statRows.map((row) => (
               <HStack
                 key={row[0].key}
                 alignment="top"
@@ -304,80 +242,23 @@ export function AnimalDetail({ animal, onAddActivity }: AnimalDetailProps) {
         </Host>
       </View>
 
-      {trend ? (
-        <View style={styles.weightTrend}>
-          <WeightTrendChart
-            title={t("weightTrend.title")}
-            points={weightTrend.points}
-            span={trend.span}
-            change={trend.change}
-            direction={trend.direction}
-            window={trend.window}
-            summaryLabel={[t("weightTrend.title"), trend.window, trend.summary]
-              .filter((part): part is string => Boolean(part))
-              .join(", ")}
-          />
-        </View>
-      ) : null}
+      <WeightTrendSection {...detail} />
 
-      <View style={styles.timeline}>
-        <ThemedText type="heading">{t("timeline.title")}</ThemedText>
-
-        {types.length > 1 ? (
-          <ActivityTypeFilter
-            types={types}
-            selected={activeType}
-            onSelect={setTypeFilter}
-          />
-        ) : null}
-
-        <View style={{ minHeight: panelReserve }}>
-          <View onLayout={holdPanelHeight}>
-            <ActivityPanel
-              entries={shown}
-              animalId={animal.id}
-              animalName={animal.name}
-              onAddActivity={onAddActivity}
-              limit={VISIBLE_LIMIT}
-              onSeeAll={() =>
-                router.push(
-                  activeType
-                    ? `/animal/${animal.id}/history?type=${activeType}`
-                    : `/animal/${animal.id}/history`,
-                )
-              }
-            />
-          </View>
-        </View>
-      </View>
+      <TimelineSection
+        animal={animal}
+        onAddActivity={onAddActivity}
+        {...detail}
+      />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  identityPlain: {
-    paddingHorizontal: Spacing.md,
-    paddingTop: Spacing.lg,
-    paddingBottom: Spacing.xs,
-    gap: Spacing["2xs"],
-  },
-  scientificName: {
-    fontStyle: "italic",
-  },
   statGrid: {
     paddingHorizontal: Spacing.md,
     paddingTop: Spacing.md,
   },
   statHost: {
     width: "100%",
-  },
-  weightTrend: {
-    paddingHorizontal: Spacing.md,
-    paddingTop: Spacing.md,
-  },
-  timeline: {
-    paddingHorizontal: Spacing.md,
-    paddingTop: Spacing.lg,
-    gap: Spacing.sm,
   },
 });
