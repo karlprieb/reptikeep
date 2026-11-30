@@ -16,6 +16,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- On Android, the time on record forms now follows the app's language
+  instead of the device's, the same as on iPhone. If the two differ, the clock
+  can switch between 12-hour and 24-hour.
 - Recent activity on Android now lists up to 20 records, the same as on
   iPhone.
 
@@ -23,6 +26,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - On Android, TalkBack now says what Cancel and Save do on every record
   form, naming the reptile the record is for.
+- Attaching several documents to a health record no longer drops all of
+  them when one file is too large or unsupported. The others are attached and
+  the problem file is reported. Picking the same file twice attaches it once.
 - On Android, a replaced reptile photo now shows straight away on the card,
   the list and the profile, and empty screens show their icon and read their
   button to TalkBack.

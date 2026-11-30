@@ -58,7 +58,7 @@ export function AddHabitatSheet({
     activity,
     routine,
   );
-  const notesText = useNativeState(activity?.notes ?? "");
+  const notesText = useNativeState(draft.notes);
   const { lifted, onScroll } = useScrollLift();
 
   const iconSize = ACTION_ICON_SIZE * Math.min(fontScale, 2);

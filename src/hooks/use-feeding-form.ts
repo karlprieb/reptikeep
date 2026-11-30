@@ -1,6 +1,10 @@
 import { useTranslation } from "react-i18next";
 
-import { useFoodTypeSuggestions } from "@/hooks/use-food-type-suggestions";
+import {
+  useFoodTypeSuggestions,
+  type SelectionState,
+  type TextState,
+} from "@/hooks/use-food-type-suggestions";
 import { useTheme } from "@/hooks/use-theme";
 import {
   createFeedingActivity,
@@ -54,10 +58,7 @@ function createInitialDraft(
   };
 }
 
-type FoodTypeField = {
-  text: { set: (value: string) => void };
-  selection: { set: (value: { start: number; end: number }) => void };
-};
+type FoodTypeField = { text: TextState; selection: SelectionState };
 
 export function useFeedingForm({
   animalId,

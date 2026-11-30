@@ -36,11 +36,11 @@ beforeEach(async () => {
 
 describe("initialHabitatDraft", () => {
   it("keeps the water and cleaning routines independent", () => {
-    expect(initialHabitatDraft("cleaning")).toMatchObject({
+    expect(initialHabitatDraft(undefined, "cleaning")).toMatchObject({
       water: false,
       cleaning: true,
     });
-    expect(initialHabitatDraft("water")).toMatchObject({
+    expect(initialHabitatDraft(undefined, "water")).toMatchObject({
       water: true,
       cleaning: false,
     });
@@ -56,7 +56,7 @@ describe("initialHabitatDraft", () => {
       water: false,
       cleaning: true,
     } as HabitatActivity;
-    expect(initialHabitatDraft("water", activity)).toMatchObject({
+    expect(initialHabitatDraft(activity, "water")).toMatchObject({
       water: false,
       cleaning: true,
     });

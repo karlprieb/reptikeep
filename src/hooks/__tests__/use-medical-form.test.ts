@@ -124,4 +124,39 @@ describe("useMedicalForm", () => {
     await act(() => result.current.documents[0].onRemove());
     expect(result.current.documents.map((row) => row.title)).toEqual(["photo"]);
   });
+
+  it("keeps the valid files of a pick and reports the rejected one", async () => {
+    pick("scan.pdf", "huge.pdf", "photo.jpg");
+    jest.mocked(storage.inspectDocumentSource).mockImplementation((uri) => {
+      if (uri.endsWith("huge.pdf"))
+        throw new storage.DocumentTooLargeError(11 * 1024 * 1024);
+      return { extension: "pdf", size: 8 };
+    });
+    const { result } = await renderHook(() =>
+      useMedicalForm({ animalId: ANIMAL_ID }),
+    );
+    await act(() => result.current.handlePickFiles());
+
+    expect(result.current.documents.map((row) => row.title)).toEqual([
+      "scan",
+      "photo",
+    ]);
+    expect(result.current.error).toMatch(/11 MB/);
+  });
+
+  it("does not add the same file twice", async () => {
+    pick("scan.pdf");
+    jest
+      .mocked(storage.inspectDocumentSource)
+      .mockReturnValue({ extension: "pdf", size: 8 });
+    const { result } = await renderHook(() =>
+      useMedicalForm({ animalId: ANIMAL_ID }),
+    );
+    await act(() => result.current.handlePickFiles());
+    await act(() => result.current.handlePickFiles());
+
+    expect(result.current.documents.map((row) => row.key)).toEqual([
+      "file:///scan.pdf",
+    ]);
+  });
 });
