@@ -27,7 +27,7 @@ import {
   weightFieldToGrams,
 } from "@/utils/weight-unit";
 
-export const MIN_WEIGHT_GRAMS = 1;
+const MIN_WEIGHT_GRAMS = 1;
 
 type WeightDraft = {
   occurredAt: Date;

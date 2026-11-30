@@ -51,7 +51,7 @@ export function AddShedSheet({
   const { t } = useTranslation();
   const { fontScale } = useWindowDimensions();
   const { draft, updateDraft, editing, save } = useShedForm(animalId, activity);
-  const notesText = useNativeState(activity?.notes ?? "");
+  const notesText = useNativeState(draft.notes);
   const { lifted, onScroll } = useScrollLift();
 
   const iconSize = ACTION_ICON_SIZE * Math.min(fontScale, 2);
