@@ -1,10 +1,10 @@
 import { useTranslation } from "react-i18next";
 
-import type { AnimalCardProps } from "@/components/animal-card.types";
 import type { Theme } from "@/constants/theme";
 import {
   animalMonogram,
   buildAnimalCardModel,
+  type AnimalCardModelInput,
 } from "@/utils/animal-card-model";
 import { SEX_SYMBOLS } from "@/utils/animal-card-status";
 import { useAnimalPhotoUri } from "@/utils/animal-photo-storage";
@@ -20,7 +20,7 @@ export function useAnimalCard(
     lastWaterChangeAt,
     cleaningSchedule,
     lastCleanAt,
-  }: Omit<AnimalCardProps, "width" | "height" | "theme" | "onPress">,
+  }: AnimalCardModelInput,
   theme: Theme,
 ) {
   const { t } = useTranslation();

@@ -74,13 +74,11 @@ export function useActivityDetail(entry: AnimalActivity, animalName: string) {
     );
 
   return {
-    animalId,
     typeName,
     detail,
     notes,
     linkedDocuments,
     occurredDate,
-    occurredTime,
     subtitle: [occurredTime, relativeLine(entry.occurredAt, "ago", t)]
       .filter(Boolean)
       .join(" · "),
