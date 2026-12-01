@@ -21,6 +21,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   can switch between 12-hour and 24-hour.
 - Recent activity on Android now lists up to 20 records, the same as on
   iPhone.
+- On Android, the weight trend chart now spaces weigh-ins evenly, the same
+  as on iPhone, instead of by the time between them.
 
 ### Fixed
 
@@ -32,6 +34,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - On Android, a replaced reptile photo now shows straight away on the card,
   the list and the profile, and empty screens show their icon and read their
   button to TalkBack.
+- Changing the app language now updates the dates in a reptile's recent
+  activity right away. Before, records already on screen could keep showing
+  dates in the previous language.
 - On Android, Back no longer leaves the backup screen while a backup or
   restore is still running.
 - The reptile form on iPhone now says when the name is missing, and on
