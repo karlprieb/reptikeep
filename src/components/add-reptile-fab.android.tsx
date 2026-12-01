@@ -10,8 +10,6 @@ const FAB_SIZE = 56;
 
 export const FAB_CLEARANCE = FAB_SIZE + Spacing.lg;
 
-export type { AddReptileFabProps };
-
 export function AddReptileFab({
   onPress,
   accessibilityLabel,

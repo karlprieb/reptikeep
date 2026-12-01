@@ -12,8 +12,6 @@ import { composeTextStyle } from "@/constants/type-font-compose";
 import { useTheme } from "@/hooks/use-theme";
 import { joinA11y } from "@/utils/a11y";
 
-export type { EmptyStateProps };
-
 const ICON_SIZE = 48;
 
 export function EmptyStateContent({

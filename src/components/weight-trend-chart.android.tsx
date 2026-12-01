@@ -40,8 +40,6 @@ const PLOT_HEIGHT = 96;
 const LINE_WIDTH = 3;
 const DOT_RADIUS = 3.5;
 
-export type { WeightTrendChartProps };
-
 const DIRECTION_ICON: Record<
   WeightTrendChartProps["direction"],
   ImageSourcePropType

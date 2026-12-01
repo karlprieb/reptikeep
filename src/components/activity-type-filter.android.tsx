@@ -15,8 +15,6 @@ import { joinA11y } from "@/utils/a11y";
 
 import LIST_ICON from "@/assets/images/icons/list.xml";
 
-export type { ActivityTypeFilterProps };
-
 export function ActivityTypeFilter(props: ActivityTypeFilterProps) {
   const theme = useTheme();
   const chips = useActivityTypeFilter(props);

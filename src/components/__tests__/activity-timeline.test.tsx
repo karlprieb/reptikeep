@@ -3,7 +3,7 @@ import { router } from "expo-router";
 import { Alert } from "react-native";
 
 import { ActivityPanel } from "@/components/activity-timeline";
-import { VISIBLE_LIMIT } from "@/components/activity-timeline.types";
+import { VISIBLE_LIMIT } from "@/components/animal-detail-sections";
 import { shedStore, type ShedActivity } from "@/state/shed";
 import type { AnimalActivity } from "@/utils/animal-activity";
 

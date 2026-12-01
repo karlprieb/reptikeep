@@ -1,7 +1,5 @@
 import type { AnimalActivity } from "@/utils/animal-activity";
 
-export const VISIBLE_LIMIT = 20;
-
 export type ActivityHistoryListProps = {
   entries: AnimalActivity[];
   animalId: string;

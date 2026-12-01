@@ -37,8 +37,6 @@ import { useAnimalPhotoUri } from "@/utils/animal-photo-storage";
 
 const GRADIENT_BAND_FRACTION = 0.55;
 
-export type { AnimalDetailProps };
-
 function hexToRgb(hex: string): string {
   const value = hex.replace("#", "");
   const r = parseInt(value.slice(0, 2), 16);

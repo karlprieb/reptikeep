@@ -62,8 +62,6 @@ import { activityKey, type AnimalActivity } from "@/utils/animal-activity";
 import type { WeightChangeDirection } from "@/utils/weight-change";
 import type { WeightUnit } from "@/utils/weight-unit";
 
-export type { ActivityHistoryListProps, ActivityPanelProps };
-
 const SYMBOL_RATIO = 0.54;
 
 const CHANGE_DIRECTION_SYMBOL: Record<WeightChangeDirection, SFSymbolName> = {
