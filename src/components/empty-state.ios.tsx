@@ -21,8 +21,6 @@ import { Spacing } from "@/constants/theme";
 import { typeFont } from "@/constants/type-font";
 import { useTheme } from "@/hooks/use-theme";
 
-export type { EmptyStateProps };
-
 export function EmptyStateContent({
   title,
   description,

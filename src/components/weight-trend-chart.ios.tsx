@@ -30,8 +30,6 @@ const SYMBOL_AREA = 116;
 const LINE_WIDTH = 4;
 const AXIS_TYPE_CEILING = "large";
 
-export type { WeightTrendChartProps };
-
 const DIRECTION_SYMBOL: Record<
   WeightTrendChartProps["direction"],
   SFSymbolName

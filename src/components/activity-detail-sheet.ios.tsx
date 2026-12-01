@@ -47,8 +47,6 @@ const BADGE_DIAMETER = 52;
 const BADGE_SYMBOL_RATIO = 0.46;
 const BADGE_MAX_SCALE = 1.6;
 
-export type { ActivityDetailSheetProps };
-
 export function ActivityDetailSheet({
   entry,
   animalName,

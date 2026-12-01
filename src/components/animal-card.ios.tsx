@@ -41,8 +41,6 @@ import type { OverdueTaskId } from "@/utils/animal-card-model";
 const SCRIM_GRADIENT_COLORS = ["rgba(14, 9, 4, 1)", "rgba(14, 9, 4, 0)"];
 const ICON_MAX_SCALE = 2;
 
-export type { AnimalCardProps };
-
 const TASK_ICONS: Record<OverdueTaskId, SFSymbolName> = {
   feed: ActivitySymbols.feed,
   water: "drop.fill",
