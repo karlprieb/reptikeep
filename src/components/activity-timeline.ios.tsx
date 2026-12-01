@@ -59,13 +59,14 @@ import { useActivityRow } from "@/hooks/use-activity-row";
 import { useTheme } from "@/hooks/use-theme";
 import { useTimelineLayout } from "@/hooks/use-timeline-layout";
 import { activityKey, type AnimalActivity } from "@/utils/animal-activity";
+import type { WeightChangeDirection } from "@/utils/weight-change";
 import type { WeightUnit } from "@/utils/weight-unit";
 
 export type { ActivityHistoryListProps, ActivityPanelProps };
 
 const SYMBOL_RATIO = 0.54;
 
-const CHANGE_DIRECTION_SYMBOL: Record<"up" | "down" | "flat", SFSymbolName> = {
+const CHANGE_DIRECTION_SYMBOL: Record<WeightChangeDirection, SFSymbolName> = {
   up: "arrow.up.right",
   down: "arrow.down.right",
   flat: "arrow.right",

@@ -1,3 +1,4 @@
+import type { WeightChangeDirection } from "@/utils/weight-change";
 import type { WeightChartPoint } from "@/utils/weight-chart";
 
 export type WeightTrendChartProps = {
@@ -5,7 +6,7 @@ export type WeightTrendChartProps = {
   points: WeightChartPoint[];
   span: string;
   change: string;
-  direction: "up" | "down" | "flat";
+  direction: WeightChangeDirection;
   window: string | null;
   summaryLabel: string;
 };
