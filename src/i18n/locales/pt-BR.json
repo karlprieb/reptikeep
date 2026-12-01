@@ -248,6 +248,8 @@
       "issueDate": "Data de emissão",
       "tooLarge": "Documentos devem ter no máximo {{limit}}. Este tem {{size}}.",
       "unsupportedType": "Este tipo de arquivo não é aceito. Escolha um PDF, JPG, PNG ou HEIC.",
+      "unreadable": "Não foi possível ler esse arquivo. Tente escolhê-lo de novo.",
+      "pickError": "Não foi possível abrir seus arquivos. Tente de novo.",
       "saveError": "Não foi possível salvar este documento. Tente novamente."
     },
     "preview": {
@@ -400,6 +402,8 @@
     "removeDocumentConfirm": "Remover",
     "documentTooLarge": "Este documento tem {{size}}. Escolha um menor que {{limit}}.",
     "unsupportedDocument": "Este tipo de arquivo não é aceito. Escolha um PDF, JPG, PNG ou HEIC.",
+    "unreadableDocument": "Não foi possível ler esse arquivo. Tente escolhê-lo de novo.",
+    "pickError": "Não foi possível abrir seus arquivos. Tente de novo.",
     "saveError": "Não foi possível salvar este registro de saúde. Tente novamente.",
     "kind": {
       "general": "Nota médica",

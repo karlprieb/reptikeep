@@ -8,7 +8,10 @@ import {
   describeDocumentError,
   stripExtension,
 } from "@/utils/animal-document-save";
-import { DocumentTooLargeError } from "@/utils/animal-document-storage";
+import {
+  DocumentTooLargeError,
+  UnsupportedDocumentError,
+} from "@/utils/animal-document-storage";
 import {
   commitActivity,
   defaultOptionRows,
@@ -137,11 +140,13 @@ describe("document errors", () => {
   const keys = {
     tooLarge: "medicalForm.documentTooLarge",
     unsupported: "medicalForm.unsupportedDocument",
+    unreadable: "medicalForm.unreadableDocument",
   };
 
   it("strips only the last extension", () => {
     expect(stripExtension("scan.v2.pdf")).toBe("scan.v2");
     expect(stripExtension("README")).toBe("README");
+    expect(stripExtension(".pdf")).toBe(".pdf");
   });
 
   it("names the size for oversized files", () => {
@@ -152,9 +157,15 @@ describe("document errors", () => {
         keys,
       ),
     ).toMatch(/11 MB/);
-    expect(describeDocumentError(t, new Error("x"), keys)).toBe(
-      t(keys.unsupported),
-    );
+  });
+
+  it("tells an unsupported type apart from a file that can't be read", () => {
+    expect(
+      describeDocumentError(t, new UnsupportedDocumentError("type"), keys),
+    ).toBe("That file type isn't supported. Choose a PDF, JPG, PNG, or HEIC.");
+    expect(
+      describeDocumentError(t, new Error("Document file is unreadable"), keys),
+    ).toBe("That file couldn't be read. Try choosing it again.");
   });
 });
 

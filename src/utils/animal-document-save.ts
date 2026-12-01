@@ -13,6 +13,7 @@ import {
   importAnimalDocument,
   inspectDocumentSource,
   MAX_DOCUMENT_BYTES,
+  UnsupportedDocumentError,
   readAnimalDocumentBytes,
   writeAnimalDocument,
   type DocumentExtension,
@@ -102,18 +103,22 @@ export function tryInspectDocumentSource(uri: string) {
 }
 
 export function stripExtension(name: string): string {
-  return name.replace(/\.[^./]+$/, "");
+  return name.replace(/\.[^./]+$/, "") || name;
 }
 
 export function describeDocumentError(
   t: TFunction,
   error: unknown,
-  keys: { tooLarge: string; unsupported: string },
+  keys: { tooLarge: string; unsupported: string; unreadable: string },
 ): string {
-  return error instanceof DocumentTooLargeError
-    ? t(keys.tooLarge, {
-        limit: formatFileSize(MAX_DOCUMENT_BYTES),
-        size: formatFileSize(error.size),
-      })
-    : t(keys.unsupported);
+  if (error instanceof DocumentTooLargeError)
+    return t(keys.tooLarge, {
+      limit: formatFileSize(MAX_DOCUMENT_BYTES),
+      size: formatFileSize(error.size),
+    });
+  return t(
+    error instanceof UnsupportedDocumentError
+      ? keys.unsupported
+      : keys.unreadable,
+  );
 }

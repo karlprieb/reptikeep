@@ -19,6 +19,7 @@ jest.mock("@/utils/animal-document-storage", () => ({
       this.size = mockSize;
     }
   },
+  UnsupportedDocumentError: class UnsupportedDocumentError extends Error {},
   MAX_DOCUMENT_BYTES: 10 * 1024 * 1024,
   inspectDocumentSource: jest.fn(),
   importAnimalDocument: jest.fn(),
@@ -59,7 +60,7 @@ describe("AddMedicalSheet documents", () => {
       assets: [{ uri: "file:///unsupported.txt", name: "unsupported.txt" }],
     } as never);
     jest.mocked(storage.inspectDocumentSource).mockImplementation(() => {
-      throw new Error("unsupported");
+      throw new storage.UnsupportedDocumentError("unsupported");
     });
 
     const screen = await render(

@@ -87,6 +87,7 @@ export function useDocumentForm({
         describeDocumentError(t, inspected.error, {
           tooLarge: "documents.form.tooLarge",
           unsupported: "documents.form.unsupportedType",
+          unreadable: "documents.form.unreadable",
         }),
       );
       return;
@@ -103,7 +104,15 @@ export function useDocumentForm({
     }
   };
 
-  const handlePickFiles = async () => {
+  const pickSafely = (pick: () => Promise<void>) => async () => {
+    try {
+      await pick();
+    } catch {
+      setFileError(t("documents.form.pickError"));
+    }
+  };
+
+  const handlePickFiles = pickSafely(async () => {
     onPickStart?.();
     const result = await DocumentPicker.getDocumentAsync({
       type: ["application/pdf", "image/*"],
@@ -112,9 +121,9 @@ export function useDocumentForm({
     });
     if (result.canceled) return;
     handlePicked(result.assets[0].uri, result.assets[0].name);
-  };
+  });
 
-  const handlePickPhotos = async () => {
+  const handlePickPhotos = pickSafely(async () => {
     onPickStart?.();
     const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!permission.granted) return;
@@ -126,9 +135,9 @@ export function useDocumentForm({
 
     const asset = result.assets[0];
     if (asset) handlePicked(asset.uri, asset.fileName ?? undefined);
-  };
+  });
 
-  const handlePickCamera = async () => {
+  const handlePickCamera = pickSafely(async () => {
     onPickStart?.();
     const permission = await ImagePicker.requestCameraPermissionsAsync();
     if (!permission.granted) return;
@@ -140,7 +149,7 @@ export function useDocumentForm({
 
     const asset = result.assets[0];
     if (asset) handlePicked(asset.uri, asset.fileName ?? undefined);
-  };
+  });
 
   const handleConfirm = async () => {
     if (!canSave || savingRef.current) return;

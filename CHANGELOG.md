@@ -27,6 +27,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Attaching several documents to a health record no longer drops all of
   them when one file is too large or unsupported. The others are attached and
   the problem file is reported. Picking the same file twice attaches it once.
+- When a document can't be read, or the file picker or camera fails to open,
+  the health and document forms now say so. Before, an unreadable file was
+  reported as an unsupported type and a failed picker showed nothing.
 
 ## [1.1.0] - 2026-11-17
 
