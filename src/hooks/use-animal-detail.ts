@@ -176,8 +176,6 @@ export function useAnimalDetail(animal: Animal) {
     sex,
     weightTrend,
     identityLabel,
-    dateStats,
-    currentStats,
     statRows: [...pairStats(dateStats), ...pairStats(currentStats)],
     seeAllHistory: () =>
       router.push(

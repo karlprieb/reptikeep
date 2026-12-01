@@ -3,6 +3,8 @@ import type { ActivityRecord } from "@/state/activity-store";
 
 const IMPLAUSIBLE_CHANGE_RATIO = 0.5;
 
+export type WeightChangeDirection = "up" | "down" | "flat";
+
 export type WeightChange = {
   deltaGrams: number;
   percent: number;
@@ -51,7 +53,7 @@ export function weightChange(
 }
 
 export function weightChangeColor(
-  direction: "up" | "down" | "flat",
+  direction: WeightChangeDirection,
   theme: Theme,
 ): string {
   if (direction === "up") return theme.success;

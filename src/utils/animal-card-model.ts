@@ -68,15 +68,13 @@ export function buildAnimalCardModel(
     overdueTasks.length > 0
       ? overdueTasks.map((task) => task.label)
       : [feedingA11yLine(t, feeding, lastFedAt)];
-  const label = [
+  const label = joinA11y([
     animal.name,
     animal.commonName,
     animal.scientificName,
     sex,
     ...status,
-  ]
-    .filter((part): part is string => Boolean(part))
-    .join(", ");
+  ]);
 
   return { feeding, overdueTasks, label };
 }

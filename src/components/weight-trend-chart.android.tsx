@@ -150,7 +150,7 @@ function Sparkline({
   }
 
   const coords = projectSparkline(
-    points,
+    points.map((point) => point.y),
     width,
     height,
     DOT_RADIUS + LINE_WIDTH,

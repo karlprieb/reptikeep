@@ -250,9 +250,9 @@ export function AnimalDetail({ animal, onAddActivity }: AnimalDetailProps) {
       <WeightTrendSection {...detail} />
 
       <TimelineSection
+        {...detail}
         animal={animal}
         onAddActivity={onAddActivity}
-        {...detail}
       />
     </View>
   );
