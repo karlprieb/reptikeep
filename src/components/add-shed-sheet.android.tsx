@@ -27,35 +27,19 @@ import {
 } from "@/constants/form-sheet-android";
 import {
   ACTION_ICON_SIZE,
-  asEditOf,
-  optionalText,
   TOP_BAR_HEIGHT,
-  useDraft,
   useScrollLift,
 } from "@/utils/form-sheet-shared";
 import { Spacing, StackAboveFontScale } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
-import { shedStore, createShedActivity, type ShedActivity } from "@/state/shed";
+import { useShedForm } from "@/hooks/use-shed-form";
+import { type ShedActivity } from "@/state/shed";
 
 type AddShedSheetProps = {
   animalId: string;
   animalName: string;
   activity?: ShedActivity;
 };
-
-type ShedDraft = {
-  occurredAt: Date;
-  issues: boolean;
-  notes: string;
-};
-
-function createInitialDraft(activity?: ShedActivity): ShedDraft {
-  return {
-    occurredAt: activity ? new Date(activity.occurredAt) : new Date(),
-    issues: activity?.issues ?? false,
-    notes: activity?.notes ?? "",
-  };
-}
 
 export function AddShedSheet({
   animalId,
@@ -66,22 +50,9 @@ export function AddShedSheet({
   const insets = useSafeAreaInsets();
   const { t } = useTranslation();
   const { fontScale } = useWindowDimensions();
-  const [draft, updateDraft] = useDraft(() => createInitialDraft(activity));
-  const notesText = useNativeState(activity?.notes ?? "");
+  const { draft, updateDraft, editing, save } = useShedForm(animalId, activity);
+  const notesText = useNativeState(draft.notes);
   const { lifted, onScroll } = useScrollLift();
-
-  const handleSave = () => {
-    const record = createShedActivity({
-      animalId,
-      occurredAt: draft.occurredAt.toISOString(),
-      issues: draft.issues,
-      notes: optionalText(draft.notes),
-    });
-
-    shedStore.add(activity ? asEditOf(record, activity) : record);
-
-    router.back();
-  };
 
   const iconSize = ACTION_ICON_SIZE * Math.min(fontScale, 2);
   const horizontalInset = Spacing.md * Math.min(fontScale, StackAboveFontScale);
@@ -162,10 +133,11 @@ export function AddShedSheet({
 
       <FormSheetTopBar
         namespace="shedForm"
-        editing={Boolean(activity)}
+        animalName={animalName}
+        editing={editing}
         saveDisabled={false}
         onCancel={() => router.back()}
-        onSave={handleSave}
+        onSave={save}
         lifted={lifted}
         insetsTop={insets.top}
         iconSize={iconSize}

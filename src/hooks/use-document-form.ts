@@ -5,13 +5,11 @@ import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { type AnimalDocument, type DocumentKind } from "@/state/document";
+import { type DocumentExtension } from "@/utils/animal-document-storage";
 import {
-  DocumentTooLargeError,
-  MAX_DOCUMENT_BYTES,
-  type DocumentExtension,
-} from "@/utils/animal-document-storage";
-import {
+  describeDocumentError,
   saveAnimalDocument,
+  stripExtension,
   tryInspectDocumentSource,
 } from "@/utils/animal-document-save";
 import { fromCalendarDate, toCalendarDate } from "@/utils/format-date";
@@ -26,10 +24,6 @@ type PickedFile = {
 
 function toDate(stored?: string): Date {
   return (stored ? fromCalendarDate(stored) : null) ?? new Date();
-}
-
-function stripExtension(name: string): string {
-  return name.replace(/\.[^./]+$/, "");
 }
 
 type UseDocumentFormOptions = {
@@ -89,17 +83,12 @@ export function useDocumentForm({
     setFileError(undefined);
     const inspected = tryInspectDocumentSource(uri);
     if ("error" in inspected) {
-      const failure = inspected.error;
-      if (failure instanceof DocumentTooLargeError) {
-        setFileError(
-          t("documents.form.tooLarge", {
-            limit: formatFileSize(MAX_DOCUMENT_BYTES),
-            size: formatFileSize(failure.size),
-          }),
-        );
-      } else {
-        setFileError(t("documents.form.unsupportedType"));
-      }
+      setFileError(
+        describeDocumentError(t, inspected.error, {
+          tooLarge: "documents.form.tooLarge",
+          unsupported: "documents.form.unsupportedType",
+        }),
+      );
       return;
     }
     const { extension, size } = inspected.source;

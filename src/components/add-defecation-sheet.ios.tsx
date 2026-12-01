@@ -17,7 +17,6 @@ import {
   tag,
   textInputAutocapitalization,
 } from "@expo/ui/swift-ui/modifiers";
-import { router } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { View } from "react-native";
 
@@ -28,41 +27,19 @@ import {
   useFormModifiers,
 } from "@/components/form-sheet";
 import { formSheetStyles as styles } from "@/constants/form-sheet-ios";
-import { asEditOf, optionalText, useDraft } from "@/utils/form-sheet-shared";
 import { useTheme } from "@/hooks/use-theme";
+import { useDefecationForm } from "@/hooks/use-defecation-form";
 import {
-  defecationStore,
-  createDefecationActivity,
   DEFECATION_TYPES,
   type DefecationActivity,
   type DefecationType,
 } from "@/state/defecation";
-import { animalDefaults } from "@/state/logging-defaults";
 
 type AddDefecationSheetProps = {
   animalId: string;
   animalName: string;
   activity?: DefecationActivity;
 };
-
-type DefecationDraft = {
-  occurredAt: Date;
-  type: DefecationType;
-  issues: boolean;
-  note: string;
-};
-
-function createInitialDraft(
-  animalId: string,
-  activity?: DefecationActivity,
-): DefecationDraft {
-  return {
-    occurredAt: activity ? new Date(activity.occurredAt) : new Date(),
-    type: activity?.type ?? animalDefaults(animalId).poopType,
-    issues: activity?.issues ?? false,
-    note: activity?.note ?? "",
-  };
-}
 
 export function AddDefecationSheet({
   animalId,
@@ -72,33 +49,20 @@ export function AddDefecationSheet({
   const theme = useTheme();
   const { t } = useTranslation();
   const modifiers = useFormModifiers();
-  const [draft, updateDraft] = useDraft(() =>
-    createInitialDraft(animalId, activity),
+  const { draft, updateDraft, editing, save } = useDefecationForm(
+    animalId,
+    activity,
   );
-  const noteText = useNativeState(activity?.note ?? "");
-
-  const handleSave = () => {
-    const record = createDefecationActivity({
-      animalId,
-      occurredAt: draft.occurredAt.toISOString(),
-      type: draft.type,
-      issues: draft.issues,
-      note: optionalText(draft.note),
-    });
-
-    defecationStore.add(activity ? asEditOf(record, activity) : record);
-
-    router.back();
-  };
+  const noteText = useNativeState(draft.note);
 
   return (
     <>
       <FormSheetChrome
         namespace="defecationForm"
         animalName={animalName}
-        editing={Boolean(activity)}
+        editing={editing}
         saveDisabled={false}
-        onSave={handleSave}
+        onSave={save}
       />
 
       <View style={[styles.container, { backgroundColor: theme.bg }]}>

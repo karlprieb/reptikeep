@@ -120,6 +120,10 @@ export function formatAbsoluteTime(value: string): string | null {
   return timeFormatter().format(instant);
 }
 
+export function formatDateTime(date: Date): string {
+  return `${formatAbsoluteDate(toCalendarDate(date))} · ${timeFormatter().format(date)}`;
+}
+
 export function formatClockTime(hour: number, minute: number): string {
   return timeFormatter().format(atClockTime(new Date(), hour, minute));
 }

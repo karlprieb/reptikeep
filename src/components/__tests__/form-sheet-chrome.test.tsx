@@ -42,4 +42,12 @@ describe("FormSheetChrome", () => {
 
     expect(calls).toEqual(["dismiss", "back"]);
   });
+
+  it("names the animal in the Save hint", async () => {
+    const screen = await renderChrome();
+
+    expect(screen.getByLabelText("Save").props.accessibilityHint).toBe(
+      "Adds this shed to Willow's history",
+    );
+  });
 });

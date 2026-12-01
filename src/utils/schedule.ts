@@ -1,11 +1,13 @@
 import type { TFunction } from "i18next";
 
-import type {
-  AnimalSchedule,
-  CareSchedule,
-  ScheduleFrequency,
+import {
+  SCHEDULE_FREQUENCIES,
+  type AnimalSchedule,
+  type CareSchedule,
+  type ScheduleFrequency,
 } from "@/state/care-schedule";
 import { daysSince } from "@/utils/format-date";
+import type { OptionRow } from "@/utils/form-sheet-shared";
 
 const FIXED_INTERVAL_DAYS = {
   daily: 1,
@@ -97,4 +99,29 @@ export function describeSchedule(
   return schedule.frequency === "custom"
     ? t("schedule.everyDays", { count: schedule.days })
     : t(`schedule.frequency.${schedule.frequency}`);
+}
+
+export function scheduleOptionRows(
+  t: TFunction,
+  selection: ScheduleSelection,
+  extras: { inheritedLabel?: string; offLabel?: string } = {},
+): OptionRow<ScheduleSelection>[] {
+  const rows: { value: ScheduleSelection; label: string }[] = [
+    ...(extras.inheritedLabel
+      ? [
+          {
+            value: SCHEDULE_INHERIT as ScheduleSelection,
+            label: extras.inheritedLabel,
+          },
+        ]
+      : []),
+    ...(extras.offLabel
+      ? [{ value: SCHEDULE_OFF as ScheduleSelection, label: extras.offLabel }]
+      : []),
+    ...SCHEDULE_FREQUENCIES.map((frequency) => ({
+      value: frequency as ScheduleSelection,
+      label: t(`schedule.frequency.${frequency}`),
+    })),
+  ];
+  return rows.map((row) => ({ ...row, selected: row.value === selection }));
 }

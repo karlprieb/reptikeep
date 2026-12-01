@@ -1,3 +1,5 @@
+import { router } from "expo-router";
+import type { TFunction } from "i18next";
 import { useState } from "react";
 import { Animated } from "react-native";
 
@@ -19,6 +21,85 @@ export function asEditOf<T extends { id: string; createdAt: string }>(
   existing: T,
 ): T {
   return { ...record, id: existing.id, createdAt: existing.createdAt };
+}
+
+export function commitActivity<T extends { id: string; createdAt: string }>(
+  store: { add: (record: T) => void },
+  record: T,
+  existing: T | undefined,
+): void {
+  store.add(existing ? asEditOf(record, existing) : record);
+  router.back();
+}
+
+export type FormSheetCopy = {
+  title: string;
+  cancel: string;
+  cancelHint: string;
+  save: string;
+  saveHint: string;
+};
+
+export function formSheetCopy(
+  t: TFunction,
+  namespace: string,
+  editing: boolean,
+  animalName?: string,
+): FormSheetCopy {
+  return {
+    title: t(`${namespace}.${editing ? "editTitle" : "title"}`),
+    cancel: t(`${namespace}.cancel`),
+    cancelHint: t(`${namespace}.cancelHint`),
+    save: t(`${namespace}.save`),
+    saveHint: t(`${namespace}.${editing ? "editSaveHint" : "saveHint"}`, {
+      animalName,
+    }),
+  };
+}
+
+export type OptionRow<T extends string> = {
+  value: T;
+  label: string;
+  selected: boolean;
+};
+
+export const INHERIT_OPTION = "inherit" as const;
+
+export function defaultOptionRows<T extends string>(
+  t: TFunction,
+  options: readonly T[],
+  describe: (value: T) => string,
+  inherited: T | undefined,
+  value: T | undefined,
+): { rows: OptionRow<T | typeof INHERIT_OPTION>[]; summary: string } {
+  const followGlobal =
+    inherited === undefined
+      ? undefined
+      : t("defaults.followGlobal", { value: describe(inherited) });
+  const rows: OptionRow<T | typeof INHERIT_OPTION>[] = [
+    ...(followGlobal === undefined
+      ? []
+      : [
+          {
+            value: INHERIT_OPTION,
+            label: followGlobal,
+            selected: value === undefined,
+          },
+        ]),
+    ...options.map((option) => ({
+      value: option,
+      label: describe(option),
+      selected: value === option,
+    })),
+  ];
+  const summary = value === undefined ? (followGlobal ?? "") : describe(value);
+  return { rows, summary };
+}
+
+export function fromDefaultOption<T extends string>(
+  selected: string,
+): T | undefined {
+  return selected === INHERIT_OPTION ? undefined : (selected as T);
 }
 
 export const TOP_BAR_HEIGHT = 64;

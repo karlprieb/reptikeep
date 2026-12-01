@@ -28,47 +28,19 @@ import {
 } from "@/constants/form-sheet-android";
 import {
   ACTION_ICON_SIZE,
-  asEditOf,
-  optionalText,
   TOP_BAR_HEIGHT,
-  useDraft,
   useScrollLift,
 } from "@/utils/form-sheet-shared";
 import { Spacing, StackAboveFontScale } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
-import {
-  defecationStore,
-  createDefecationActivity,
-  DEFECATION_TYPES,
-  type DefecationActivity,
-  type DefecationType,
-} from "@/state/defecation";
-import { animalDefaults } from "@/state/logging-defaults";
+import { useDefecationForm } from "@/hooks/use-defecation-form";
+import { DEFECATION_TYPES, type DefecationActivity } from "@/state/defecation";
 
 type AddDefecationSheetProps = {
   animalId: string;
   animalName: string;
   activity?: DefecationActivity;
 };
-
-type DefecationDraft = {
-  occurredAt: Date;
-  type: DefecationType;
-  issues: boolean;
-  note: string;
-};
-
-function createInitialDraft(
-  animalId: string,
-  activity?: DefecationActivity,
-): DefecationDraft {
-  return {
-    occurredAt: activity ? new Date(activity.occurredAt) : new Date(),
-    type: activity?.type ?? animalDefaults(animalId).poopType,
-    issues: activity?.issues ?? false,
-    note: activity?.note ?? "",
-  };
-}
 
 export function AddDefecationSheet({
   animalId,
@@ -79,25 +51,12 @@ export function AddDefecationSheet({
   const insets = useSafeAreaInsets();
   const { t } = useTranslation();
   const { fontScale } = useWindowDimensions();
-  const [draft, updateDraft] = useDraft(() =>
-    createInitialDraft(animalId, activity),
+  const { draft, updateDraft, editing, save } = useDefecationForm(
+    animalId,
+    activity,
   );
-  const noteText = useNativeState(activity?.note ?? "");
+  const noteText = useNativeState(draft.note);
   const { lifted, onScroll } = useScrollLift();
-
-  const handleSave = () => {
-    const record = createDefecationActivity({
-      animalId,
-      occurredAt: draft.occurredAt.toISOString(),
-      type: draft.type,
-      issues: draft.issues,
-      note: optionalText(draft.note),
-    });
-
-    defecationStore.add(activity ? asEditOf(record, activity) : record);
-
-    router.back();
-  };
 
   const iconSize = ACTION_ICON_SIZE * Math.min(fontScale, 2);
   const horizontalInset = Spacing.md * Math.min(fontScale, StackAboveFontScale);
@@ -185,10 +144,11 @@ export function AddDefecationSheet({
 
       <FormSheetTopBar
         namespace="defecationForm"
-        editing={Boolean(activity)}
+        animalName={animalName}
+        editing={editing}
         saveDisabled={false}
         onCancel={() => router.back()}
-        onSave={handleSave}
+        onSave={save}
         lifted={lifted}
         insetsTop={insets.top}
         iconSize={iconSize}

@@ -1,4 +1,3 @@
-import { useSelector as useValue } from "@legendapp/state/react";
 import { Host } from "@expo/ui";
 import {
   DatePicker,
@@ -21,7 +20,6 @@ import {
   tag,
   textInputAutocapitalization,
 } from "@expo/ui/swift-ui/modifiers";
-import { router } from "expo-router";
 import { View } from "react-native";
 import { useTranslation } from "react-i18next";
 
@@ -32,56 +30,17 @@ import {
   useFormModifiers,
 } from "@/components/form-sheet";
 import { formSheetStyles as styles } from "@/constants/form-sheet-ios";
-import { asEditOf, optionalText, useDraft } from "@/utils/form-sheet-shared";
 import { typeFont } from "@/constants/type-font";
 import { useTheme } from "@/hooks/use-theme";
-import { animalDefaults } from "@/state/logging-defaults";
-import {
-  weightStore,
-  createWeightActivity,
-  type WeightActivity,
-} from "@/state/weight";
-import { formatAbsoluteDate } from "@/utils/format-date";
-import {
-  formatSignedPercent,
-  formatWeight,
-  formatWeightDelta,
-} from "@/utils/format-number";
-import { previousRecord, weightChange } from "@/utils/weight-change";
-import {
-  convertWeightFieldOnUnitChange,
-  gramsToField,
-  WEIGHT_UNITS,
-  type WeightUnit,
-  weightFieldToGrams,
-} from "@/utils/weight-unit";
-
-const MIN_WEIGHT_GRAMS = 1;
+import { useWeightForm } from "@/hooks/use-weight-form";
+import { type WeightActivity } from "@/state/weight";
+import { WEIGHT_UNITS, type WeightUnit } from "@/utils/weight-unit";
 
 type AddWeightSheetProps = {
   animalId: string;
   animalName: string;
   activity?: WeightActivity;
 };
-
-type WeightDraft = {
-  occurredAt: Date;
-  weight: string;
-  unit: WeightUnit;
-  notes: string;
-};
-
-function createInitialDraft(
-  unit: WeightUnit,
-  activity?: WeightActivity,
-): WeightDraft {
-  return {
-    occurredAt: activity ? new Date(activity.occurredAt) : new Date(),
-    weight: gramsToField(activity?.weight, unit),
-    unit,
-    notes: activity?.notes ?? "",
-  };
-}
 
 export function AddWeightSheet({
   animalId,
@@ -91,60 +50,30 @@ export function AddWeightSheet({
   const theme = useTheme();
   const { t } = useTranslation();
   const modifiers = useFormModifiers();
-  const weights = useValue(weightStore.$);
-  const { weightUnit } = animalDefaults(animalId);
-  const [draft, updateDraft] = useDraft(() =>
-    createInitialDraft(weightUnit, activity),
-  );
-  const weightText = useNativeState(gramsToField(activity?.weight, weightUnit));
-  const notesText = useNativeState(activity?.notes ?? "");
-
-  const grams = weightFieldToGrams(draft.weight, draft.unit, activity?.weight);
-  const canSave = grams !== undefined && grams >= MIN_WEIGHT_GRAMS;
-  const invalid = draft.weight.trim().length > 0 && !canSave;
-
-  const previous = previousRecord(
-    animalId,
-    weights,
-    draft.occurredAt.toISOString(),
-    activity?.id,
-  );
-  const change =
-    previous && canSave ? weightChange(previous.weight, grams) : undefined;
-
-  const handleSave = () => {
-    if (!canSave) return;
-
-    const record = createWeightActivity({
-      animalId,
-      occurredAt: draft.occurredAt.toISOString(),
-      weight: grams,
-      notes: optionalText(draft.notes),
-    });
-
-    weightStore.add(activity ? asEditOf(record, activity) : record);
-
-    router.back();
-  };
-
-  const footer = invalid
-    ? { text: t("weightForm.invalidWeight"), color: theme.danger }
-    : change?.implausible
-      ? { text: t("weightForm.implausible"), color: theme.warning }
-      : {
-          text: t(previous ? "weightForm.hint" : "weightForm.firstHint", {
-            animalName,
-          }),
-        };
+  const {
+    draft,
+    updateDraft,
+    editing,
+    canSave,
+    previousText,
+    changeText,
+    changeColor,
+    footer,
+    weightPlaceholder,
+    setUnit,
+    save,
+  } = useWeightForm(animalId, animalName, activity);
+  const weightText = useNativeState(draft.weight);
+  const notesText = useNativeState(draft.notes);
 
   return (
     <>
       <FormSheetChrome
         namespace="weightForm"
         animalName={animalName}
-        editing={Boolean(activity)}
+        editing={editing}
         saveDisabled={!canSave}
-        onSave={handleSave}
+        onSave={save}
       />
 
       <View style={[styles.container, { backgroundColor: theme.bg }]}>
@@ -168,9 +97,7 @@ export function AddWeightSheet({
               <TextField
                 text={weightText}
                 autoFocus
-                placeholder={t("weightForm.weightPlaceholder", {
-                  unit: t(`weightForm.unitShort.${draft.unit}`),
-                })}
+                placeholder={weightPlaceholder}
                 onTextChange={(value) => updateDraft({ weight: value })}
                 modifiers={[
                   accessibilityLabel(t("weightForm.weight")),
@@ -180,17 +107,9 @@ export function AddWeightSheet({
               <Picker
                 label={t("weightForm.unit")}
                 selection={draft.unit}
-                onSelectionChange={(value) => {
-                  const unit = value as WeightUnit;
-                  const nextWeight = convertWeightFieldOnUnitChange(
-                    draft.weight,
-                    draft.unit,
-                    unit,
-                    activity?.weight,
-                  );
-                  weightText.set(nextWeight);
-                  updateDraft({ weight: nextWeight, unit });
-                }}
+                onSelectionChange={(value) =>
+                  weightText.set(setUnit(value as WeightUnit))
+                }
                 modifiers={[
                   accessibilityLabel(t("weightForm.unit")),
                   pickerStyle("segmented"),
@@ -203,7 +122,7 @@ export function AddWeightSheet({
                 ))}
               </Picker>
 
-              {previous ? (
+              {previousText ? (
                 <LabeledContent label={t("weightForm.previous")}>
                   <Text
                     modifiers={[
@@ -213,24 +132,22 @@ export function AddWeightSheet({
                       minimumScaleFactor(0.7),
                     ]}
                   >
-                    {`${formatWeight(previous.weight, draft.unit)} · ${formatAbsoluteDate(previous.occurredAt)}`}
+                    {previousText}
                   </Text>
                 </LabeledContent>
               ) : null}
 
-              {change ? (
+              {changeText ? (
                 <LabeledContent label={t("weightForm.change")}>
                   <Text
                     modifiers={[
                       typeFont("data"),
-                      foregroundStyle(
-                        change.implausible ? theme.warning : theme.text,
-                      ),
+                      foregroundStyle(changeColor),
                       lineLimit(1),
                       minimumScaleFactor(0.7),
                     ]}
                   >
-                    {`${formatWeightDelta(change.deltaGrams, draft.unit)} (${formatSignedPercent(change.percent)})`}
+                    {changeText}
                   </Text>
                 </LabeledContent>
               ) : null}

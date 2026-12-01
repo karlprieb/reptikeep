@@ -31,7 +31,6 @@ import {
   shapes,
   tint,
 } from "@expo/ui/swift-ui/modifiers";
-import { useState } from "react";
 import { StyleSheet, useWindowDimensions } from "react-native";
 import { useTranslation } from "react-i18next";
 
@@ -43,9 +42,11 @@ import {
   type ActivityType,
 } from "@/constants/theme";
 import { typeFont } from "@/constants/type-font";
+import { useMountedWhileVisible } from "@/hooks/use-mounted-while-visible";
 import { useTheme } from "@/hooks/use-theme";
 import type { MedicalKind } from "@/state/medical";
 import {
+  addSheetCopy,
   CARD_MIN_HEIGHT,
   cardKey,
   cardRows,
@@ -85,8 +86,8 @@ export function AddActivitySheet({
   const { width, height, fontScale } = useWindowDimensions();
   const columns = selectCardColumns(fontScale);
 
-  const [mounted, setMounted] = useState(visible);
-  if (visible && !mounted) setMounted(true);
+  const [mounted, unmount] = useMountedWhileVisible(visible);
+  const copy = addSheetCopy(t, step, animalName);
   const contentWidth = width - Spacing.lg * 2;
   const cardWidth =
     columns === 2 ? (contentWidth - Spacing.sm) / 2 : contentWidth;
@@ -134,7 +135,7 @@ export function AddActivitySheet({
           ]}
         >
           <Text modifiers={[typeFont("title"), foregroundStyle(theme.text)]}>
-            {t(step === "health" ? "addRecord.healthTitle" : "addRecord.title")}
+            {copy.title}
           </Text>
           <Text
             modifiers={[
@@ -142,10 +143,7 @@ export function AddActivitySheet({
               foregroundStyle(theme.textSecondary),
             ]}
           >
-            {t(
-              step === "health" ? "addRecord.healthPrompt" : "addRecord.prompt",
-              { animalName },
-            )}
+            {copy.prompt}
           </Text>
         </VStack>
 
@@ -284,7 +282,7 @@ export function AddActivitySheet({
         onDismiss={() => {
           onClose();
           onDismiss?.();
-          setMounted(false);
+          unmount();
         }}
       >
         {scrolls ? (

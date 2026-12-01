@@ -20,6 +20,12 @@ import { typeFont } from "@/constants/type-font";
 import { useColorScheme, useTheme } from "@/hooks/use-theme";
 import type { SupportedLanguage } from "@/i18n/resolve-language";
 import { swiftUILocaleIdentifier } from "@/i18n/resolve-language";
+import {
+  defaultOptionRows,
+  formSheetCopy,
+  fromDefaultOption,
+  INHERIT_OPTION,
+} from "@/utils/form-sheet-shared";
 
 export type FormSheetChromeProps = {
   namespace: string;
@@ -41,6 +47,7 @@ export function FormSheetChrome({
   const theme = useTheme();
   const colorScheme = useColorScheme();
   const { t } = useTranslation();
+  const copy = formSheetCopy(t, namespace, editing, animalName);
 
   const closeAfter = (action: () => void) => () => {
     Keyboard.dismiss();
@@ -52,17 +59,17 @@ export function FormSheetChrome({
       <Stack.Title
         style={{ fontFamily: Typography.title.fontFamily, color: theme.text }}
       >
-        {t(`${namespace}.${editing ? "editTitle" : "title"}`)}
+        {copy.title}
       </Stack.Title>
       <Stack.Toolbar placement="left">
         <Stack.Toolbar.Button
           tintColor={theme.textSecondary}
-          accessibilityLabel={t(`${namespace}.cancel`)}
-          accessibilityHint={t(`${namespace}.cancelHint`)}
+          accessibilityLabel={copy.cancel}
+          accessibilityHint={copy.cancelHint}
           disabled={cancelDisabled}
           onPress={closeAfter(() => router.back())}
         >
-          {t(`${namespace}.cancel`)}
+          {copy.cancel}
         </Stack.Toolbar.Button>
       </Stack.Toolbar>
       <Stack.Toolbar placement="right">
@@ -75,16 +82,13 @@ export function FormSheetChrome({
                 ? theme.text
                 : theme.onPrimary,
           }}
-          accessibilityLabel={t(`${namespace}.save`)}
-          accessibilityHint={t(
-            `${namespace}.${editing ? "editSaveHint" : "saveHint"}`,
-            { animalName },
-          )}
+          accessibilityLabel={copy.save}
+          accessibilityHint={copy.saveHint}
           variant="done"
           disabled={saveDisabled}
           onPress={closeAfter(onSave)}
         >
-          {t(`${namespace}.save`)}
+          {copy.save}
         </Stack.Toolbar.Button>
       </Stack.Toolbar>
     </>
@@ -124,8 +128,6 @@ export function FormSectionFooter({
   );
 }
 
-const INHERIT = "inherit";
-
 type DefaultPickerProps<T extends string> = {
   label: string;
   hint: string;
@@ -148,24 +150,14 @@ export function DefaultPicker<T extends string>({
   const theme = useTheme();
   const { t } = useTranslation();
 
-  const rows = [
-    ...(inherited === undefined
-      ? []
-      : [
-          {
-            key: INHERIT,
-            text: t("defaults.followGlobal", { value: describe(inherited) }),
-          },
-        ]),
-    ...options.map((option) => ({ key: option, text: describe(option) })),
-  ];
+  const { rows } = defaultOptionRows(t, options, describe, inherited, value);
 
   return (
     <Picker
       label={label}
-      selection={value ?? INHERIT}
+      selection={value ?? INHERIT_OPTION}
       onSelectionChange={(selected) =>
-        onChange(selected === INHERIT ? undefined : (selected as T))
+        onChange(fromDefaultOption<T>(selected as string))
       }
       modifiers={[
         accessibilityLabel(label),
@@ -175,8 +167,8 @@ export function DefaultPicker<T extends string>({
       ]}
     >
       {rows.map((row) => (
-        <Text key={row.key} modifiers={[tag(row.key)]}>
-          {row.text}
+        <Text key={row.value} modifiers={[tag(row.value)]}>
+          {row.label}
         </Text>
       ))}
     </Picker>
