@@ -13,6 +13,7 @@ import {
 } from "@expo/ui/swift-ui/modifiers";
 import { StyleSheet } from "react-native";
 
+import type { WeightTrendChartProps } from "@/components/weight-trend-chart.types";
 import {
   CategoryColors,
   Radius,
@@ -21,23 +22,13 @@ import {
 } from "@/constants/theme";
 import { typeFont, typeStyle } from "@/constants/type-font";
 import { useTheme } from "@/hooks/use-theme";
+import { weightChangeColor } from "@/utils/weight-change";
 import { formatAxisDate } from "@/utils/format-date";
-import type { WeightChartPoint } from "@/utils/weight-chart";
 
 const PLOT_HEIGHT = 132;
 const SYMBOL_AREA = 116;
 const LINE_WIDTH = 4;
 const AXIS_TYPE_CEILING = "large";
-
-export type WeightTrendChartProps = {
-  title: string;
-  points: WeightChartPoint[];
-  span: string;
-  change: string;
-  direction: "up" | "down" | "flat";
-  window: string | null;
-  summaryLabel: string;
-};
 
 const DIRECTION_SYMBOL: Record<
   WeightTrendChartProps["direction"],
@@ -59,12 +50,7 @@ export function WeightTrendChart({
 }: WeightTrendChartProps) {
   const theme = useTheme();
 
-  const changeColor =
-    direction === "up"
-      ? theme.success
-      : direction === "down"
-        ? theme.danger
-        : theme.textSecondary;
+  const changeColor = weightChangeColor(direction, theme);
 
   return (
     <Host

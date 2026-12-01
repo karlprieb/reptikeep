@@ -33,6 +33,30 @@ function byOccurred(a: WeightActivity, b: WeightActivity): number {
   return a.id.localeCompare(b.id);
 }
 
+// Evenly spaced by index to match the iOS chart, whose x axis is categorical.
+export function projectSparkline(
+  ys: number[],
+  width: number,
+  height: number,
+  pad: number,
+): { x: number; y: number }[] {
+  if (ys.length === 0) return [];
+
+  const minY = Math.min(...ys);
+  const rangeY = Math.max(...ys) - minY;
+  const plotWidth = width - pad * 2;
+  const plotHeight = height - pad * 2;
+
+  return ys.map((y, index) => ({
+    x:
+      ys.length === 1 ? width / 2 : pad + (index / (ys.length - 1)) * plotWidth,
+    y:
+      pad +
+      plotHeight -
+      (rangeY === 0 ? 0.5 : (y - minY) / rangeY) * plotHeight,
+  }));
+}
+
 export function weightChartData(
   records: Record<string, WeightActivity>,
   animalId: string,

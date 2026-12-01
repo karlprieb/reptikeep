@@ -15,17 +15,17 @@ import {
   strokeBorder,
 } from "@expo/ui/swift-ui/modifiers";
 import { StyleSheet } from "react-native";
-import { useTranslation } from "react-i18next";
 
+import type { ActivityTypeFilterProps } from "@/components/activity-type-filter.types";
 import {
   ActivitySymbols,
   CategoryColors,
   Spacing,
-  type ActivityType,
   type SFSymbolName,
   type Theme,
 } from "@/constants/theme";
 import { typeFont } from "@/constants/type-font";
+import { useActivityTypeFilter } from "@/hooks/use-activity-type-filter";
 import { useTheme } from "@/hooks/use-theme";
 
 type ChipProps = {
@@ -93,20 +93,9 @@ function Chip({
   );
 }
 
-export type ActivityTypeFilterProps = {
-  types: ActivityType[];
-  selected: ActivityType | null;
-  onSelect: (type: ActivityType | null) => void;
-};
-
-export function ActivityTypeFilter({
-  types,
-  selected,
-  onSelect,
-}: ActivityTypeFilterProps) {
+export function ActivityTypeFilter(props: ActivityTypeFilterProps) {
   const theme = useTheme();
-  const { t } = useTranslation();
-  const hint = t("timeline.filter.hint");
+  const chips = useActivityTypeFilter(props);
 
   return (
     <Host
@@ -115,26 +104,13 @@ export function ActivityTypeFilter({
     >
       <ScrollView axes="horizontal" showsIndicators={false}>
         <HStack spacing={Spacing.xs}>
-          <Chip
-            label={t("timeline.filter.all")}
-            hint={t("timeline.filter.allHint")}
-            symbol="list.bullet"
-            symbolColor={theme.textMuted}
-            selected={selected === null}
-            theme={theme}
-            onPress={() => onSelect(null)}
-          />
-
-          {types.map((type) => (
+          {chips.map(({ key, type, ...chip }) => (
             <Chip
-              key={type}
-              label={t(`activity.type.${type}`)}
-              hint={hint}
-              symbol={ActivitySymbols[type]}
-              symbolColor={CategoryColors[type]}
-              selected={selected === type}
+              key={key}
+              {...chip}
+              symbol={type ? ActivitySymbols[type] : "list.bullet"}
+              symbolColor={type ? CategoryColors[type] : theme.textMuted}
               theme={theme}
-              onPress={() => onSelect(selected === type ? null : type)}
             />
           ))}
         </HStack>

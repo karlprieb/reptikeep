@@ -30,6 +30,7 @@ import {
   FormSectionHeader,
   useFormModifiers,
 } from "@/components/form-sheet";
+import type { ActivityDetailSheetProps } from "@/components/activity-detail-sheet.types";
 import { formSheetStyles as styles } from "@/constants/form-sheet-ios";
 import {
   ActivitySymbols,
@@ -40,17 +41,11 @@ import {
 import { typeFont } from "@/constants/type-font";
 import { useActivityDetail } from "@/hooks/use-activity-detail";
 import { useTheme } from "@/hooks/use-theme";
-import type { AnimalActivity } from "@/utils/animal-activity";
-import { relativeLine } from "@/utils/relative-date";
+import { scaledBadge } from "@/utils/panel-row";
 
 const BADGE_DIAMETER = 52;
 const BADGE_SYMBOL_RATIO = 0.46;
 const BADGE_MAX_SCALE = 1.6;
-
-export type ActivityDetailSheetProps = {
-  entry: AnimalActivity;
-  animalName: string;
-};
 
 export function ActivityDetailSheet({
   entry,
@@ -62,23 +57,21 @@ export function ActivityDetailSheet({
   const modifiers = useFormModifiers();
 
   const {
-    animalId,
     typeName,
     detail,
     notes,
     linkedDocuments,
     occurredDate,
-    occurredTime,
-    recordedDate,
-    backdated,
+    subtitle,
+    footer,
+    headerA11yLabel,
+    openDocument,
     openEdit: handleEdit,
     logRegurgitation,
     confirmDelete: handleDelete,
-  } = useActivityDetail(entry);
+  } = useActivityDetail(entry, animalName);
 
-  const badgeSize = Math.round(
-    BADGE_DIAMETER * Math.min(fontScale, BADGE_MAX_SCALE),
-  );
+  const badgeSize = scaledBadge(BADGE_DIAMETER, fontScale, BADGE_MAX_SCALE);
 
   return (
     <>
@@ -136,13 +129,7 @@ export function ActivityDetailSheet({
         >
           <Form modifiers={modifiers.form}>
             <Section
-              footer={
-                <FormSectionFooter>
-                  {backdated
-                    ? t("activityDetail.recordedOn", { date: recordedDate })
-                    : t("activityDetail.loggedFor", { animalName })}
-                </FormSectionFooter>
-              }
+              footer={<FormSectionFooter>{footer}</FormSectionFooter>}
               modifiers={modifiers.row}
             >
               <HStack
@@ -151,11 +138,7 @@ export function ActivityDetailSheet({
                 modifiers={[
                   frame({ maxWidth: Infinity, alignment: "leading" }),
                   accessibilityElement("combine"),
-                  accessibilityLabel(
-                    [typeName, occurredDate, occurredTime]
-                      .filter((part): part is string => Boolean(part))
-                      .join(", "),
-                  ),
+                  accessibilityLabel(headerA11yLabel),
                 ]}
               >
                 <ZStack
@@ -193,9 +176,7 @@ export function ActivityDetailSheet({
                       foregroundStyle(theme.textSecondary),
                     ]}
                   >
-                    {[occurredTime, relativeLine(entry.occurredAt, "ago", t)]
-                      .filter((part): part is string => Boolean(part))
-                      .join(" · ")}
+                    {subtitle}
                   </Text>
                 </VStack>
               </HStack>
@@ -255,11 +236,7 @@ export function ActivityDetailSheet({
                 {linkedDocuments.map((document) => (
                   <Button
                     key={document.id}
-                    onPress={() =>
-                      router.push(
-                        `/animal/${animalId}/document-preview?documentId=${document.id}`,
-                      )
-                    }
+                    onPress={() => openDocument(document.id)}
                   >
                     <Text>{document.title}</Text>
                   </Button>

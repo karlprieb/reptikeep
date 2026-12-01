@@ -9,7 +9,10 @@ import {
   formatWeight,
   formatWeightDelta,
 } from "@/utils/format-number";
-import { weightChange } from "@/utils/weight-change";
+import {
+  weightChange,
+  type WeightChangeDirection,
+} from "@/utils/weight-change";
 import type { WeightUnit } from "@/utils/weight-unit";
 
 export function describeActivity(
@@ -65,7 +68,7 @@ export type ActivityChange = {
   text: string;
   spoken: string;
   color: string;
-  direction?: "up" | "down" | "flat";
+  direction?: WeightChangeDirection;
 };
 
 export function describeChange(

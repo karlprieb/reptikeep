@@ -1,10 +1,6 @@
-export const FAB_CLEARANCE = 0;
+import type { AddReptileFabProps } from "@/components/add-reptile-fab.types";
 
-export type AddReptileFabProps = {
-  onPress: () => void;
-  accessibilityLabel: string;
-  accessibilityHint: string;
-};
+export const FAB_CLEARANCE = 0;
 
 export function AddReptileFab(_props: AddReptileFabProps) {
   return null;

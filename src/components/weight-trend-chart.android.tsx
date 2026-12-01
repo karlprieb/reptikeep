@@ -25,10 +25,12 @@ import {
   type LayoutChangeEvent,
 } from "react-native";
 
+import type { WeightTrendChartProps } from "@/components/weight-trend-chart.types";
 import { CategoryColors, Radius, Spacing } from "@/constants/theme";
 import { composeTextStyle } from "@/constants/type-font-compose";
 import { useTheme } from "@/hooks/use-theme";
-import type { WeightChartPoint } from "@/utils/weight-chart";
+import { weightChangeColor } from "@/utils/weight-change";
+import { projectSparkline, type WeightChartPoint } from "@/utils/weight-chart";
 
 import TRENDING_DOWN_ICON from "@/assets/images/icons/trending-down.xml";
 import TRENDING_FLAT_ICON from "@/assets/images/icons/trending-flat.xml";
@@ -37,16 +39,6 @@ import TRENDING_UP_ICON from "@/assets/images/icons/trending-up.xml";
 const PLOT_HEIGHT = 96;
 const LINE_WIDTH = 3;
 const DOT_RADIUS = 3.5;
-
-export type WeightTrendChartProps = {
-  title: string;
-  points: WeightChartPoint[];
-  span: string;
-  change: string;
-  direction: "up" | "down" | "flat";
-  window: string | null;
-  summaryLabel: string;
-};
 
 const DIRECTION_ICON: Record<
   WeightTrendChartProps["direction"],
@@ -68,12 +60,7 @@ export function WeightTrendChart({
 }: WeightTrendChartProps) {
   const theme = useTheme();
 
-  const changeColor =
-    direction === "up"
-      ? theme.success
-      : direction === "down"
-        ? theme.danger
-        : theme.textSecondary;
+  const changeColor = weightChangeColor(direction, theme);
 
   return (
     <Host
@@ -160,26 +147,12 @@ function Sparkline({
     return <View style={{ height }} onLayout={onLayout} />;
   }
 
-  const ys = points.map((point) => point.y);
-  const minY = Math.min(...ys);
-  const maxY = Math.max(...ys);
-  const flatY = maxY === minY;
-  const rangeY = maxY - minY || 1;
-
-  const xs = points.map((point) => new Date(point.x).getTime());
-  const minX = Math.min(...xs);
-  const maxX = Math.max(...xs);
-  const rangeX = maxX - minX || 1;
-
-  const pad = DOT_RADIUS + LINE_WIDTH;
-  const plotWidth = width - pad * 2;
-  const plotHeight = height - pad * 2;
-
-  const coords = points.map((point, index) => ({
-    x: pad + ((xs[index] - minX) / rangeX) * plotWidth,
-    y:
-      pad + plotHeight - (flatY ? 0.5 : (point.y - minY) / rangeY) * plotHeight,
-  }));
+  const coords = projectSparkline(
+    points.map((point) => point.y),
+    width,
+    height,
+    DOT_RADIUS + LINE_WIDTH,
+  );
 
   return (
     <View style={{ width: "100%", height }} onLayout={onLayout}>

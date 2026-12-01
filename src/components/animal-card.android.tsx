@@ -11,7 +11,6 @@ import {
   align,
   alpha,
   background,
-  clickable,
   clip,
   height,
   matchParentSize,
@@ -27,23 +26,17 @@ import {
   StyleSheet,
   useWindowDimensions,
 } from "react-native";
-import { useTranslation } from "react-i18next";
 
-import { Radius, Spacing, type Theme } from "@/constants/theme";
+import type { AnimalCardProps } from "@/components/animal-card.types";
+import { Radius, Spacing } from "@/constants/theme";
 import {
   composeSexSymbolStyle,
   composeTextStyle,
 } from "@/constants/type-font-compose";
-import type { Animal } from "@/state/animal";
-import type { CareSchedule } from "@/state/care-schedule";
-import { buildAnimalCardModel } from "@/utils/animal-card-model";
-import { SEX_SYMBOLS } from "@/utils/animal-card-status";
-import { getAnimalPhotoUri } from "@/utils/animal-photo-storage";
+import { useAnimalCard } from "@/hooks/use-animal-card";
 
 const SCRIM_COLOR = "14,9,4";
 const SCRIM_MAX_ALPHA = 0.92;
-const ON_PHOTO_TEXT = "#FFFFFF";
-const ON_PHOTO_TEXT_SECONDARY = "rgba(255, 255, 255, 0.82)";
 const ICON_MAX_SCALE = 2;
 
 const CARE_ICONS = {
@@ -51,20 +44,6 @@ const CARE_ICONS = {
   water: require("@/assets/images/icons/water-drop.xml"),
   cleaning: require("@/assets/images/icons/sparkle.xml"),
 } as const;
-
-export type AnimalCardProps = {
-  animal: Animal;
-  width: number;
-  height: number;
-  theme: Theme;
-  lastFedAt?: string;
-  waterSchedule?: CareSchedule;
-  lastWaterChangeAt?: string;
-  cleaningSchedule?: CareSchedule;
-  lastCleanAt?: string;
-  placeholderLayout?: "compact" | "grid";
-  onPress: () => void;
-};
 
 function PhotoScrim({
   cardWidth,
@@ -95,39 +74,29 @@ function PhotoScrim({
 const TASK_ICONS = CARE_ICONS;
 
 function AnimalCardBase({
-  animal,
   width: cardWidth,
   height: cardHeight,
   theme,
-  lastFedAt,
-  waterSchedule,
-  lastWaterChangeAt,
-  cleaningSchedule,
-  lastCleanAt,
   placeholderLayout = "grid",
   onPress,
+  ...props
 }: AnimalCardProps) {
-  const { t } = useTranslation();
+  const { animal } = props;
   const { fontScale } = useWindowDimensions();
   const iconSize = Spacing.md * Math.min(fontScale, ICON_MAX_SCALE);
-  const isPlaceholder = !animal.photo;
-  const monogram = animal.name.trim().slice(0, 1).toLocaleUpperCase();
-  const symbol = SEX_SYMBOLS[animal.sex];
-  const hint = t("a11y.animalCard.hint", { animalName: animal.name });
-  const titleColor = isPlaceholder ? theme.text : ON_PHOTO_TEXT;
-  const subtitleColor = isPlaceholder
-    ? theme.textSecondary
-    : ON_PHOTO_TEXT_SECONDARY;
-
-  const { feeding, overdueTasks, label } = buildAnimalCardModel(t, {
-    animal,
-    lastFedAt,
-    waterSchedule,
-    lastWaterChangeAt,
-    cleaningSchedule,
-    lastCleanAt,
-  });
-  const feedingColor = feeding.overdue ? theme.danger : subtitleColor;
+  const {
+    photoUri,
+    isPlaceholder,
+    monogram,
+    symbol,
+    label,
+    hint,
+    titleColor,
+    subtitleColor,
+    feeding,
+    feedingColor,
+    overdueTasks,
+  } = useAnimalCard(props, theme);
 
   return (
     <Pressable
@@ -146,13 +115,12 @@ function AnimalCardBase({
             width(cardWidth),
             height(cardHeight),
             clip(Shapes.RoundedCorner(Radius.md)),
-            clickable(onPress),
           ]}
         >
           {animal.photo ? (
             <RNHostView modifiers={[matchParentSize()]}>
               <Image
-                source={{ uri: getAnimalPhotoUri(animal.photo) }}
+                source={{ uri: photoUri }}
                 style={styles.photo}
                 resizeMode="cover"
                 accessibilityIgnoresInvertColors

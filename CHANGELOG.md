@@ -19,6 +19,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - On Android, the time on record forms now follows the app's language
   instead of the device's, the same as on iPhone. If the two differ, the clock
   can switch between 12-hour and 24-hour.
+- Recent activity on Android now lists up to 20 records, the same as on
+  iPhone.
+- On Android, the weight trend chart now spaces weigh-ins evenly, the same
+  as on iPhone, instead of by the time between them.
 
 ### Fixed
 
@@ -27,6 +31,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Attaching several documents to a health record no longer drops all of
   them when one file is too large or unsupported. The others are attached and
   the problem file is reported. Picking the same file twice attaches it once.
+- On Android, a replaced reptile photo now shows straight away on the card,
+  the list and the profile, and empty screens show their icon and read their
+  button to TalkBack.
+- Changing the app language now updates the dates in a reptile's recent
+  activity right away. Before, records already on screen could keep showing
+  dates in the previous language.
 
 ## [1.1.0] - 2026-11-17
 

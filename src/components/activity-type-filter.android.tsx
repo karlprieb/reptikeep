@@ -4,28 +4,20 @@ import {
   semantics,
 } from "@expo/ui/jetpack-compose/modifiers";
 import { StyleSheet } from "react-native";
-import { useTranslation } from "react-i18next";
 
+import type { ActivityTypeFilterProps } from "@/components/activity-type-filter.types";
 import { ActivityIcons } from "@/constants/activity-icons";
-import { CategoryColors, Spacing, type ActivityType } from "@/constants/theme";
+import { CategoryColors, Spacing } from "@/constants/theme";
 import { composeTextStyle } from "@/constants/type-font-compose";
+import { useActivityTypeFilter } from "@/hooks/use-activity-type-filter";
 import { useTheme } from "@/hooks/use-theme";
+import { joinA11y } from "@/utils/a11y";
 
 import LIST_ICON from "@/assets/images/icons/list.xml";
 
-export type ActivityTypeFilterProps = {
-  types: ActivityType[];
-  selected: ActivityType | null;
-  onSelect: (type: ActivityType | null) => void;
-};
-
-export function ActivityTypeFilter({
-  types,
-  selected,
-  onSelect,
-}: ActivityTypeFilterProps) {
+export function ActivityTypeFilter(props: ActivityTypeFilterProps) {
   const theme = useTheme();
-  const { t } = useTranslation();
+  const chips = useActivityTypeFilter(props);
 
   const chipColors = {
     containerColor: theme.surface,
@@ -46,61 +38,33 @@ export function ActivityTypeFilter({
         horizontalArrangement={{ spacedBy: Spacing.xs }}
         modifiers={[horizontalScroll()]}
       >
-        <FilterChip
-          selected={selected === null}
-          onClick={() => onSelect(null)}
-          colors={chipColors}
-          border={selected === null ? undefined : { color: theme.border }}
-          modifiers={[
-            semantics({
-              contentDescription: [
-                t("timeline.filter.all"),
-                t("timeline.filter.allHint"),
-              ].join(", "),
-              mergeDescendants: true,
-            }),
-          ]}
-        >
-          <FilterChip.Label>
-            <Text style={composeTextStyle("bodyS")}>
-              {t("timeline.filter.all")}
-            </Text>
-          </FilterChip.Label>
-          <FilterChip.LeadingIcon>
-            <Icon source={LIST_ICON} size={18} />
-          </FilterChip.LeadingIcon>
-        </FilterChip>
-
-        {types.map((type) => (
+        {chips.map(({ key, type, label, hint, selected, onPress }) => (
           <FilterChip
-            key={type}
-            selected={selected === type}
-            onClick={() => onSelect(selected === type ? null : type)}
+            key={key}
+            selected={selected}
+            onClick={onPress}
             colors={chipColors}
-            border={selected === type ? undefined : { color: theme.border }}
+            border={selected ? undefined : { color: theme.border }}
             modifiers={[
               semantics({
-                contentDescription: [
-                  t(`activity.type.${type}`),
-                  t("timeline.filter.hint"),
-                ].join(", "),
+                contentDescription: joinA11y([label, hint]),
                 mergeDescendants: true,
               }),
             ]}
           >
             <FilterChip.Label>
-              <Text style={composeTextStyle("bodyS")}>
-                {t(`activity.type.${type}`)}
-              </Text>
+              <Text style={composeTextStyle("bodyS")}>{label}</Text>
             </FilterChip.Label>
             <FilterChip.LeadingIcon>
-              <Icon
-                source={ActivityIcons[type]}
-                tint={
-                  selected === type ? theme.onPrimary : CategoryColors[type]
-                }
-                size={18}
-              />
+              {type ? (
+                <Icon
+                  source={ActivityIcons[type]}
+                  tint={selected ? theme.onPrimary : CategoryColors[type]}
+                  size={18}
+                />
+              ) : (
+                <Icon source={LIST_ICON} size={18} />
+              )}
             </FilterChip.LeadingIcon>
           </FilterChip>
         ))}
