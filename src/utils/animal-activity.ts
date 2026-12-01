@@ -49,6 +49,10 @@ export function toActivity(
   } as AnimalActivity;
 }
 
+export function activityKey(entry: Pick<AnimalActivity, "type" | "id">) {
+  return `${entry.type}:${entry.id}`;
+}
+
 export function previousOfSameType(
   entries: AnimalActivity[],
 ): Record<string, AnimalActivity> {
@@ -58,7 +62,7 @@ export function previousOfSameType(
   for (let index = entries.length - 1; index >= 0; index -= 1) {
     const entry = entries[index];
     const prior = older[entry.type];
-    if (prior) previous[`${entry.type}:${entry.id}`] = prior;
+    if (prior) previous[activityKey(entry)] = prior;
     older[entry.type] = entry;
   }
 

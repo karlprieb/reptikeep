@@ -15,6 +15,7 @@ import {
   clip,
   fillMaxWidth,
   padding,
+  semantics,
   Shapes,
   size,
   weight,
@@ -31,6 +32,7 @@ import {
 import { useTranslation } from "react-i18next";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import type { ActivityDetailSheetProps } from "@/components/activity-detail-sheet.types";
 import { LabeledRow, Section } from "@/components/form-sheet";
 import {
   formSheetAndroidStyles as styles,
@@ -47,8 +49,7 @@ import { CategoryColors, Spacing } from "@/constants/theme";
 import { composeTextStyle } from "@/constants/type-font-compose";
 import { useActivityDetail } from "@/hooks/use-activity-detail";
 import { useColorScheme, useTheme } from "@/hooks/use-theme";
-import type { AnimalActivity } from "@/utils/animal-activity";
-import { relativeLine } from "@/utils/relative-date";
+import { scaledBadge } from "@/utils/panel-row";
 
 import ARROW_BACK_ICON from "@/assets/images/icons/arrow-back.xml";
 import HOSPITAL_ICON from "@/assets/images/icons/local-hospital.xml";
@@ -60,11 +61,6 @@ import MORE_VERT_ICON from "@/assets/images/icons/more-vert.xml";
 const BADGE_DIAMETER = 52;
 const BADGE_SYMBOL_RATIO = 0.55;
 const BADGE_MAX_SCALE = 1.6;
-
-export type ActivityDetailSheetProps = {
-  entry: AnimalActivity;
-  animalName: string;
-};
 
 export function ActivityDetailSheet({
   entry,
@@ -79,23 +75,21 @@ export function ActivityDetailSheet({
   const [menuOpen, setMenuOpen] = useState(false);
 
   const {
-    animalId,
     typeName,
     detail,
     notes,
     linkedDocuments,
     occurredDate,
-    occurredTime,
-    recordedDate,
-    backdated,
+    subtitle,
+    footer,
+    headerA11yLabel,
+    openDocument,
     openEdit,
     logRegurgitation,
     confirmDelete,
-  } = useActivityDetail(entry);
+  } = useActivityDetail(entry, animalName);
 
-  const badgeSize = Math.round(
-    BADGE_DIAMETER * Math.min(fontScale, BADGE_MAX_SCALE),
-  );
+  const badgeSize = scaledBadge(BADGE_DIAMETER, fontScale, BADGE_MAX_SCALE);
   const iconSize = ACTION_ICON_SIZE * Math.min(fontScale, 2);
   const horizontalInset = Spacing.md * Math.min(fontScale, 1.6);
 
@@ -131,17 +125,17 @@ export function ActivityDetailSheet({
             horizontalAlignment="start"
             modifiers={[fillMaxWidth()]}
           >
-            <Section
-              footer={
-                backdated
-                  ? t("activityDetail.recordedOn", { date: recordedDate })
-                  : t("activityDetail.loggedFor", { animalName })
-              }
-            >
+            <Section footer={footer}>
               <Row
                 verticalAlignment="center"
                 horizontalArrangement={{ spacedBy: Spacing.md }}
-                modifiers={[fillMaxWidth()]}
+                modifiers={[
+                  fillMaxWidth(),
+                  semantics({
+                    contentDescription: headerA11yLabel,
+                    mergeDescendants: true,
+                  }),
+                ]}
               >
                 <Box
                   contentAlignment="center"
@@ -155,7 +149,6 @@ export function ActivityDetailSheet({
                     source={ActivityIcons[entry.type]}
                     tint={theme.onPrimary}
                     size={Math.round(badgeSize * BADGE_SYMBOL_RATIO)}
-                    contentDescription={typeName}
                   />
                 </Box>
 
@@ -176,9 +169,7 @@ export function ActivityDetailSheet({
                     style={composeTextStyle("bodyS")}
                     color={theme.textSecondary}
                   >
-                    {[occurredTime, relativeLine(entry.occurredAt, "ago", t)]
-                      .filter((part): part is string => Boolean(part))
-                      .join(" · ")}
+                    {subtitle}
                   </Text>
                 </Column>
               </Row>
@@ -216,11 +207,7 @@ export function ActivityDetailSheet({
                     key={document.id}
                     modifiers={[
                       fillMaxWidth(),
-                      clickable(() =>
-                        router.push(
-                          `/animal/${animalId}/document-preview?documentId=${document.id}`,
-                        ),
-                      ),
+                      clickable(() => openDocument(document.id)),
                     ]}
                   >
                     <Row

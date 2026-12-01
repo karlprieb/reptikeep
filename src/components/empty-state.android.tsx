@@ -1,26 +1,23 @@
-import { Button, Column, Host, Text } from "@expo/ui/jetpack-compose";
-import { fillMaxWidth, padding } from "@expo/ui/jetpack-compose/modifiers";
+import { Button, Column, Host, Icon, Text } from "@expo/ui/jetpack-compose";
+import {
+  fillMaxWidth,
+  padding,
+  semantics,
+} from "@expo/ui/jetpack-compose/modifiers";
 import { StyleSheet } from "react-native";
 
-import { Spacing, type SFSymbolName } from "@/constants/theme";
+import type { EmptyStateProps } from "@/components/empty-state.types";
+import { Spacing } from "@/constants/theme";
 import { composeTextStyle } from "@/constants/type-font-compose";
 import { useTheme } from "@/hooks/use-theme";
+import { joinA11y } from "@/utils/a11y";
 
-export type EmptyStateProps = {
-  title: string;
-  description: string;
-  systemImage?: SFSymbolName;
-  action?: {
-    label: string;
-    accessibilityLabel?: string;
-    accessibilityHint?: string;
-    onPress: () => void;
-  };
-};
+const ICON_SIZE = 48;
 
 export function EmptyStateContent({
   title,
   description,
+  icon,
   action,
 }: EmptyStateProps) {
   const theme = useTheme();
@@ -34,6 +31,9 @@ export function EmptyStateContent({
         padding(Spacing.lg, Spacing.md, Spacing.lg, Spacing.md),
       ]}
     >
+      {icon ? (
+        <Icon source={icon} tint={theme.textMuted} size={ICON_SIZE} />
+      ) : null}
       <Text
         style={composeTextStyle("heading")}
         color={theme.text}
@@ -51,7 +51,17 @@ export function EmptyStateContent({
             containerColor: theme.primary,
             contentColor: theme.onPrimary,
           }}
-          modifiers={[padding(0, Spacing.sm, 0, 0)]}
+          modifiers={[
+            padding(0, Spacing.sm, 0, 0),
+            semantics({
+              contentDescription: joinA11y([
+                action.accessibilityLabel ?? action.label,
+                action.accessibilityHint,
+              ]),
+              role: "button",
+              mergeDescendants: true,
+            }),
+          ]}
         >
           <Text style={composeTextStyle("body")} color={theme.onPrimary}>
             {action.label}

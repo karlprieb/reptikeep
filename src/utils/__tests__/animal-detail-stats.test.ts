@@ -3,6 +3,8 @@ import {
   buildFeedStat,
   buildRoutineStat,
   buildWeightTrend,
+  pairStats,
+  statA11yLabel,
 } from "@/utils/animal-detail-stats";
 import type { WeightChartData } from "@/utils/weight-chart";
 
@@ -93,5 +95,24 @@ describe("buildRoutineStat", () => {
     );
 
     expect(stat.secondary).toBe("No water change logged");
+  });
+});
+
+describe("pairStats", () => {
+  it("groups stats two per row and leaves an odd one alone", () => {
+    const stat = (key: string) => ({ key, label: key, value: key });
+
+    expect(
+      pairStats([stat("a"), stat("b"), stat("c")]).map((row) =>
+        row.map((s) => s.key),
+      ),
+    ).toEqual([["a", "b"], ["c"]]);
+    expect(pairStats([])).toEqual([]);
+  });
+
+  it("joins label, value and secondary for the stat label", () => {
+    expect(statA11yLabel({ key: "w", label: "Weight", value: "120 g" })).toBe(
+      "Weight, 120 g",
+    );
   });
 });

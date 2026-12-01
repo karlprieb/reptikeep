@@ -1,4 +1,4 @@
-import { useSelector as useValue } from "@legendapp/state/react";
+import { useValue } from "@legendapp/state/react";
 import { router } from "expo-router";
 import { useTranslation } from "react-i18next";
 
@@ -12,9 +12,12 @@ import { buildActivityDetail } from "@/utils/activity-detail";
 import type { AnimalActivity } from "@/utils/animal-activity";
 import { takenFeedings } from "@/utils/regurgitation";
 import { confirmDeleteActivity } from "@/utils/confirm-delete-activity";
+import { documentPreviewHref } from "@/utils/document-display";
 import { formatAbsoluteDate, formatAbsoluteTime } from "@/utils/format-date";
+import { joinA11y } from "@/utils/a11y";
+import { relativeLine } from "@/utils/relative-date";
 
-export function useActivityDetail(entry: AnimalActivity) {
+export function useActivityDetail(entry: AnimalActivity, animalName: string) {
   const { t } = useTranslation();
   const feedings = useValue(feedingStore.$);
   const weights = useValue(weightStore.$);
@@ -38,6 +41,8 @@ export function useActivityDetail(entry: AnimalActivity) {
       : [];
   const occurredDate = formatAbsoluteDate(entry.occurredAt);
   const recordedDate = formatAbsoluteDate(entry.record.createdAt);
+  const occurredTime = formatAbsoluteTime(entry.occurredAt);
+  const backdated = recordedDate !== occurredDate;
 
   const openEdit = () =>
     router.replace(`/animal/${animalId}/${entry.type}?activityId=${entry.id}`);
@@ -69,15 +74,20 @@ export function useActivityDetail(entry: AnimalActivity) {
     );
 
   return {
-    animalId,
     typeName,
     detail,
     notes,
     linkedDocuments,
     occurredDate,
-    occurredTime: formatAbsoluteTime(entry.occurredAt),
-    recordedDate,
-    backdated: recordedDate !== occurredDate,
+    subtitle: [occurredTime, relativeLine(entry.occurredAt, "ago", t)]
+      .filter(Boolean)
+      .join(" · "),
+    footer: backdated
+      ? t("activityDetail.recordedOn", { date: recordedDate })
+      : t("activityDetail.loggedFor", { animalName }),
+    headerA11yLabel: joinA11y([typeName, occurredDate, occurredTime]),
+    openDocument: (documentId: string) =>
+      router.push(documentPreviewHref(animalId, documentId)),
     openEdit,
     logRegurgitation,
     confirmDelete,

@@ -16,21 +16,10 @@ import {
 } from "@expo/ui/swift-ui/modifiers";
 import { StyleSheet } from "react-native";
 
-import { Spacing, type SFSymbolName } from "@/constants/theme";
+import type { EmptyStateProps } from "@/components/empty-state.types";
+import { Spacing } from "@/constants/theme";
 import { typeFont } from "@/constants/type-font";
 import { useTheme } from "@/hooks/use-theme";
-
-export type EmptyStateProps = {
-  title: string;
-  description: string;
-  systemImage?: SFSymbolName;
-  action?: {
-    label: string;
-    accessibilityLabel?: string;
-    accessibilityHint?: string;
-    onPress: () => void;
-  };
-};
 
 export function EmptyStateContent({
   title,

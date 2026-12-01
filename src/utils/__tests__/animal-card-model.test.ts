@@ -1,6 +1,10 @@
 import i18n from "@/i18n";
 import type { Animal } from "@/state/animal";
-import { buildAnimalCardModel } from "@/utils/animal-card-model";
+import {
+  animalMonogram,
+  buildAnimalCardModel,
+  buildAnimalRowModel,
+} from "@/utils/animal-card-model";
 
 const t = i18n.getFixedT("en");
 
@@ -64,5 +68,40 @@ describe("buildAnimalCardModel", () => {
     });
 
     expect(label.startsWith("Mimosa, Python regius, ")).toBe(true);
+  });
+});
+
+describe("animalMonogram", () => {
+  it("uppercases the first letter after trimming", () => {
+    expect(animalMonogram("  mimosa")).toBe("M");
+    expect(animalMonogram("")).toBe("");
+  });
+});
+
+describe("buildAnimalRowModel", () => {
+  beforeEach(() => {
+    jest.useFakeTimers().setSystemTime(new Date("2026-03-10T12:00:00.000Z"));
+  });
+  afterEach(() => jest.useRealTimers());
+
+  it("prefixes a recent feeding with Last fed, like the card", () => {
+    const row = buildAnimalRowModel(t, animal, "2026-03-07T12:00:00.000Z");
+    const card = buildAnimalCardModel(t, {
+      animal,
+      lastFedAt: "2026-03-07T12:00:00.000Z",
+    });
+
+    expect(row.label).toBe(card.label);
+    expect(row.label).toContain("Last fed 3 days ago");
+    expect(row.href).toBe("/animal/a1");
+    expect(row.monogram).toBe("M");
+    expect(row.symbol).toBe("♀");
+  });
+
+  it("drops the prefix when the feeding is overdue or missing", () => {
+    expect(
+      buildAnimalRowModel(t, animal, "2026-02-01T12:00:00.000Z").label,
+    ).not.toContain("Last fed");
+    expect(buildAnimalRowModel(t, animal).label).toContain("Never fed");
   });
 });

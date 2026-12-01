@@ -1,5 +1,5 @@
 import type { WeightActivity } from "@/state/weight";
-import { weightChartData } from "@/utils/weight-chart";
+import { projectSparkline, weightChartData } from "@/utils/weight-chart";
 
 function record(
   id: string,
@@ -122,5 +122,25 @@ describe("weightChartData", () => {
       last: null,
       deltaGrams: 0,
     });
+  });
+});
+
+describe("projectSparkline", () => {
+  it("spaces points evenly by index", () => {
+    const coords = projectSparkline([100, 110, 120], 110, 50, 5);
+
+    expect(coords.map((point) => point.x)).toEqual([5, 55, 105]);
+    expect(coords[0].y).toBe(45);
+    expect(coords[2].y).toBe(5);
+  });
+
+  it("centres a flat series vertically", () => {
+    const coords = projectSparkline([100, 100], 100, 50, 0);
+
+    expect(coords.map((point) => point.y)).toEqual([25, 25]);
+  });
+
+  it("centres a single point", () => {
+    expect(projectSparkline([100], 100, 50, 5)).toEqual([{ x: 50, y: 25 }]);
   });
 });

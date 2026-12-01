@@ -1,4 +1,5 @@
-import { useSelector as useValue } from "@legendapp/state/react";
+import { useValue } from "@legendapp/state/react";
+import { router } from "expo-router";
 import { useCallback, useMemo, useState } from "react";
 import type { LayoutChangeEvent } from "react-native";
 import { useTranslation } from "react-i18next";
@@ -16,6 +17,7 @@ import {
   latestEnclosureClean,
   latestWaterChange,
 } from "@/utils/animal-activity";
+import { animalSexLabel } from "@/utils/animal-card-model";
 import { scheduleDaysOverdue } from "@/utils/schedule";
 import {
   buildDateStats,
@@ -24,6 +26,8 @@ import {
   buildRoutineStat,
   buildWeightStat,
   buildWeightTrend,
+  pairStats,
+  weightTrendSummaryLabel,
   type Stat,
 } from "@/utils/animal-detail-stats";
 import { weightChartData } from "@/utils/weight-chart";
@@ -31,7 +35,7 @@ import { weightChartData } from "@/utils/weight-chart";
 export function useAnimalDetail(animal: Animal) {
   const theme = useTheme();
   const { t } = useTranslation();
-  const sex = animal.sex === "unknown" ? null : t(`sex.${animal.sex}`);
+  const sex = animalSexLabel(t, animal.sex);
 
   const feedings = useValue(activityStores.feed.$);
   const habitats = useValue(activityStores.habitat.$);
@@ -166,10 +170,18 @@ export function useAnimalDetail(animal: Animal) {
     panelReserve,
     holdPanelHeight,
     trend,
+    trendSummaryLabel: trend ? weightTrendSummaryLabel(t, trend) : "",
+    trendTitle: t("weightTrend.title"),
+    timelineTitle: t("timeline.title"),
     sex,
     weightTrend,
     identityLabel,
-    dateStats,
-    currentStats,
+    statRows: [...pairStats(dateStats), ...pairStats(currentStats)],
+    seeAllHistory: () =>
+      router.push(
+        activeType
+          ? `/animal/${animal.id}/history?type=${activeType}`
+          : `/animal/${animal.id}/history`,
+      ),
   };
 }
