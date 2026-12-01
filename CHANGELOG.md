@@ -23,6 +23,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   iPhone.
 - On Android, the weight trend chart now spaces weigh-ins evenly, the same
   as on iPhone, instead of by the time between them.
+- On iPhone, long reminder lists now load as you scroll, 60 at a time, the
+  same as on Android. A section appears once its first reminder is loaded.
 
 ### Fixed
 

@@ -115,7 +115,6 @@ export function useRemindersData() {
   return {
     reminders,
     dueState,
-    sections,
     visibleSections,
     growNearEnd,
     handleStopReminding,
