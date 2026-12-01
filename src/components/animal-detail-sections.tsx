@@ -1,13 +1,14 @@
 import { StyleSheet, View } from "react-native";
 
 import { ActivityPanel } from "@/components/activity-timeline";
-import { VISIBLE_LIMIT } from "@/components/activity-timeline.types";
 import { ActivityTypeFilter } from "@/components/activity-type-filter";
 import { ThemedText } from "@/components/themed-text";
 import { WeightTrendChart } from "@/components/weight-trend-chart";
 import { Spacing } from "@/constants/theme";
 import type { useAnimalDetail } from "@/hooks/use-animal-detail";
 import type { Animal } from "@/state/animal";
+
+export const VISIBLE_LIMIT = 20;
 
 type AnimalDetailModel = ReturnType<typeof useAnimalDetail>;
 

@@ -39,8 +39,6 @@ import { useTheme } from "@/hooks/use-theme";
 import { buildAnimalRowModel } from "@/utils/animal-card-model";
 import { useAnimalPhotoUri } from "@/utils/animal-photo-storage";
 
-export type { ReptileRowsProps };
-
 const THUMBNAIL_SIZE = 44;
 
 type ReptileRowProps = {

@@ -51,8 +51,6 @@ import TRENDING_DOWN_ICON from "@/assets/images/icons/trending-down.xml";
 import TRENDING_FLAT_ICON from "@/assets/images/icons/trending-flat.xml";
 import TRENDING_UP_ICON from "@/assets/images/icons/trending-up.xml";
 
-export type { ActivityHistoryListProps, ActivityPanelProps };
-
 const SYMBOL_RATIO = 0.6;
 const SWIPE_ACTION_WIDTH = 96;
 

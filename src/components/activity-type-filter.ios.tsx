@@ -28,8 +28,6 @@ import { typeFont } from "@/constants/type-font";
 import { useActivityTypeFilter } from "@/hooks/use-activity-type-filter";
 import { useTheme } from "@/hooks/use-theme";
 
-export type { ActivityTypeFilterProps };
-
 type ChipProps = {
   label: string;
   hint: string;

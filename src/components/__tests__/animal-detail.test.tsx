@@ -1,7 +1,7 @@
 import { act, fireEvent, render, waitFor } from "@testing-library/react-native";
 import { router } from "expo-router";
 
-import { VISIBLE_LIMIT } from "@/components/activity-timeline.types";
+import { VISIBLE_LIMIT } from "@/components/animal-detail-sections";
 import { AnimalDetail } from "@/components/animal-detail";
 import type { Animal } from "@/state/animal";
 import { careSchedules$ } from "@/state/care-schedule";

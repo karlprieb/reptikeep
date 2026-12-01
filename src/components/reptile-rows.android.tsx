@@ -33,8 +33,6 @@ import { buildAnimalRowModel } from "@/utils/animal-card-model";
 import { useAnimalPhotoUri } from "@/utils/animal-photo-storage";
 import { joinA11y } from "@/utils/a11y";
 
-export type { ReptileRowsProps };
-
 const THUMBNAIL_SIZE = 56;
 
 const LIST_HEADLINE = {

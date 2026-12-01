@@ -45,8 +45,6 @@ const CARE_ICONS = {
   cleaning: require("@/assets/images/icons/sparkle.xml"),
 } as const;
 
-export type { AnimalCardProps };
-
 function PhotoScrim({
   cardWidth,
   scrimHeight,
