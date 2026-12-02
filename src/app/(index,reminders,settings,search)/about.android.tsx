@@ -16,35 +16,23 @@ import {
   semantics,
   size,
 } from "@expo/ui/jetpack-compose/modifiers";
-import Constants from "expo-constants";
-import * as Linking from "expo-linking";
 import { Image, ScrollView, StyleSheet } from "react-native";
 import { useTranslation } from "react-i18next";
 
 import { Radius, Spacing, type Theme } from "@/constants/theme";
 import { composeTextStyle } from "@/constants/type-font-compose";
-import { useColorScheme, useTheme } from "@/hooks/use-theme";
+import { useAbout } from "@/hooks/use-about";
+import { useTheme } from "@/hooks/use-theme";
 
 import CODE_ICON from "@/assets/images/icons/code.xml";
 
-const REPOSITORY_URL = "https://github.com/karlprieb/reptikeep";
 const LOGO_SIZE = 176;
 const ACTION_ICON_SIZE = 24;
 
 export default function AboutScreen() {
   const { t } = useTranslation();
   const theme = useTheme();
-  const colorScheme = useColorScheme();
-  const version = Constants.expoConfig?.version ?? "Unknown";
-  const logoUri = Image.resolveAssetSource(
-    colorScheme === "dark"
-      ? require("../../../assets/splash-icon-dark.png")
-      : require("../../../assets/splash-icon-light.png"),
-  )?.uri;
-
-  const openRepository = () => {
-    void Linking.openURL(REPOSITORY_URL).catch(() => undefined);
-  };
+  const { version, logoUri, openRepository } = useAbout();
 
   return (
     <ScrollView

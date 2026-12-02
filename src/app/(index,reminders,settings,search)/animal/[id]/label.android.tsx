@@ -37,6 +37,7 @@ import {
   Section,
   SwitchRow,
 } from "@/components/form-sheet";
+import { joinA11y } from "@/utils/a11y";
 import {
   ACTION_ICON_SIZE,
   TITLE_LARGE,
@@ -48,13 +49,7 @@ import { ThemedText } from "@/components/themed-text";
 import { Radius, Spacing } from "@/constants/theme";
 import { useLabelEditor } from "@/hooks/use-label-editor";
 import { useColorScheme, useTheme } from "@/hooks/use-theme";
-import {
-  LABEL_SIZES,
-  LABEL_TARGETS,
-  CUSTOM_LABEL_WIDTH,
-  labelPageGeometry,
-  PAPER_SIZES,
-} from "@/utils/animal-label";
+import { CUSTOM_LABEL_WIDTH, labelPageGeometry } from "@/utils/animal-label";
 
 import ARROW_BACK_ICON from "@/assets/images/icons/arrow-back.xml";
 import PRINT_ICON from "@/assets/images/icons/print.xml";
@@ -87,11 +82,13 @@ export default function AnimalLabelScreen() {
   const customField = (dimension: "width" | "height") => (
     <OutlinedTextField
       value={dimension === "width" ? widthText : heightText}
-      onValueChange={(value) => {
-        const other = label.changeCustomDimension(dimension, value);
-        if (other === undefined) return;
-        (dimension === "width" ? heightText : widthText).set(other);
-      }}
+      onValueChange={(value) =>
+        label.onCustomDimensionText(
+          dimension,
+          value,
+          dimension === "width" ? heightText : widthText,
+        )
+      }
       colors={fieldColors(theme)}
       keyboardOptions={{ keyboardType: "number" }}
       textStyle={DATA_STYLE}
@@ -183,14 +180,10 @@ export default function AnimalLabelScreen() {
             >
               <MenuField
                 label={t("label.size.label")}
-                value={label.describeSize(label.size)}
+                value={label.sizeLabel}
                 theme={theme}
                 iconSize={iconSize}
-                items={LABEL_SIZES.map((value) => ({
-                  value,
-                  label: label.describeSize(value),
-                  selected: value === label.size,
-                }))}
+                items={label.sizeOptions}
                 onSelect={label.changeSize}
               />
               {label.size === "custom" ? customField("width") : null}
@@ -200,14 +193,10 @@ export default function AnimalLabelScreen() {
             <Section>
               <MenuField
                 label={t("label.target.label")}
-                value={t(`label.target.${label.target}`)}
+                value={label.targetLabel}
                 theme={theme}
                 iconSize={iconSize}
-                items={LABEL_TARGETS.map((value) => ({
-                  value,
-                  label: t(`label.target.${value}`),
-                  selected: value === label.target,
-                }))}
+                items={label.targetOptions}
                 onSelect={label.changeTarget}
               />
             </Section>
@@ -215,14 +204,10 @@ export default function AnimalLabelScreen() {
             <Section>
               <MenuField
                 label={t("label.paper.label")}
-                value={t(`label.paper.${label.paper}`)}
+                value={label.paperLabel}
                 theme={theme}
                 iconSize={iconSize}
-                items={PAPER_SIZES.map((value) => ({
-                  value,
-                  label: t(`label.paper.${value}`),
-                  selected: value === label.paper,
-                }))}
+                items={label.paperOptions}
                 onSelect={label.changePaper}
               />
             </Section>
@@ -332,7 +317,10 @@ export default function AnimalLabelScreen() {
                 source={PRINT_ICON}
                 tint={theme.onPrimary}
                 size={iconSize}
-                contentDescription={t("a11y.label.print.hint")}
+                contentDescription={joinA11y([
+                  t("label.print"),
+                  t("a11y.label.print.hint"),
+                ])}
               />
             </ExtendedFloatingActionButton.Icon>
             <ExtendedFloatingActionButton.Text>

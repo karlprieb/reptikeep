@@ -4,7 +4,11 @@ import { router } from "expo-router";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { type AnimalDocument, type DocumentKind } from "@/state/document";
+import {
+  DOCUMENT_KINDS,
+  type AnimalDocument,
+  type DocumentKind,
+} from "@/state/document";
 import { type DocumentExtension } from "@/utils/animal-document-storage";
 import {
   describeDocumentError,
@@ -185,6 +189,12 @@ export function useDocumentForm({
     setTitle,
     kind,
     setKind,
+    kindLabel: t(`documents.kind.${kind}`),
+    kindOptions: DOCUMENT_KINDS.map((value) => ({
+      value,
+      label: t(`documents.kind.${value}`),
+      selected: value === kind,
+    })),
     knownIssueDate,
     setKnownIssueDate,
     issueDate,

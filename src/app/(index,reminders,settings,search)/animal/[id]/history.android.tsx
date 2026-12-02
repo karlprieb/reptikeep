@@ -45,15 +45,17 @@ import { composeTextStyle } from "@/constants/type-font-compose";
 import { useAddActivity } from "@/hooks/use-add-activity";
 import { useHistoryFilters } from "@/hooks/use-history-filters";
 import { useColorScheme, useTheme } from "@/hooks/use-theme";
-import { RANGE_PRESETS, type RangePreset } from "@/utils/activity-filter";
-import { formatAbsoluteDate } from "@/utils/format-date";
+import {
+  RANGE_PRESETS,
+  rangeSummaryText,
+  type RangePreset,
+} from "@/utils/activity-filter";
 
 import ADD_ICON from "@/assets/images/icons/add.xml";
 import ARROW_BACK_ICON from "@/assets/images/icons/arrow-back.xml";
 import CALENDAR_ICON from "@/assets/images/icons/calendar-month.xml";
 import CHECK_ICON from "@/assets/images/icons/check.xml";
 import FILTER_LIST_ICON from "@/assets/images/icons/filter-list.xml";
-import FILTER_ICON from "@/assets/images/icons/filter-list.xml";
 
 function RangeSummaryRow({
   from,
@@ -71,11 +73,7 @@ function RangeSummaryRow({
   const theme = useTheme();
   const { t } = useTranslation();
 
-  const spanText = t("timeline.range.span", {
-    from: formatAbsoluteDate(from),
-    to: formatAbsoluteDate(to),
-  });
-  const countText = t("timeline.filtered.count", { count });
+  const summaryText = rangeSummaryText(t, from, to, count);
 
   const summary = (
     <Column
@@ -84,16 +82,16 @@ function RangeSummaryRow({
       modifiers={[
         ...(stacked ? [fillMaxWidth()] : []),
         semantics({
-          contentDescription: [spanText, countText].join(", "),
+          contentDescription: summaryText.label,
           mergeDescendants: true,
         }),
       ]}
     >
       <Text style={composeTextStyle("data")} color={theme.text}>
-        {spanText}
+        {summaryText.span}
       </Text>
       <Text style={composeTextStyle("bodyS")} color={theme.textMuted}>
-        {countText}
+        {summaryText.count}
       </Text>
     </Column>
   );
@@ -171,7 +169,7 @@ function FilteredEmptyPanel({
       >
         <EmptyStateContent
           systemImage="line.3.horizontal.decrease.circle"
-          icon={FILTER_ICON}
+          icon={FILTER_LIST_ICON}
           title={t("timeline.filtered.empty.title")}
           description={t("timeline.filtered.empty.subtitle", { animalName })}
           action={{
@@ -219,27 +217,26 @@ export default function AnimalHistoryScreen() {
     pushCustomRange();
   };
 
-  const filterBar =
-    types.length > 1 || range ? (
-      <View style={historyStyles.filterBar}>
-        {types.length > 1 ? (
-          <ActivityTypeFilter
-            types={types}
-            selected={activeType}
-            onSelect={setType}
-          />
-        ) : null}
-        {range ? (
-          <RangeSummaryRow
-            from={range.from}
-            to={range.to}
-            count={shown.length}
-            stacked={fontScale >= StackAboveFontScale}
-            onClear={() => setPreset("all")}
-          />
-        ) : null}
-      </View>
-    ) : null;
+  const filterBar = (
+    <View style={historyStyles.filterBar}>
+      {types.length > 1 ? (
+        <ActivityTypeFilter
+          types={types}
+          selected={activeType}
+          onSelect={setType}
+        />
+      ) : null}
+      {range ? (
+        <RangeSummaryRow
+          from={range.from}
+          to={range.to}
+          count={shown.length}
+          stacked={fontScale >= StackAboveFontScale}
+          onClear={() => setPreset("all")}
+        />
+      ) : null}
+    </View>
+  );
 
   const contentPaddingTop =
     insets.top + TOP_BAR_HEIGHT * Math.min(fontScale, 1.5);
@@ -270,7 +267,7 @@ export default function AnimalHistoryScreen() {
             paddingBottom: insets.bottom + Spacing.xl,
           }}
         >
-          <View style={historyStyles.emptyPanel}>{filterBar}</View>
+          {filterBar}
           <View style={historyStyles.emptyPanel}>
             <FilteredEmptyPanel
               animalName={animal.name}
@@ -288,7 +285,7 @@ export default function AnimalHistoryScreen() {
             },
           ]}
         >
-          <View style={historyStyles.filterBarRowInset}>{filterBar}</View>
+          {filterBar}
 
           <ActivityHistoryList
             entries={shown}
@@ -330,7 +327,7 @@ export default function AnimalHistoryScreen() {
                 source={ARROW_BACK_ICON}
                 tint={theme.text}
                 size={iconSize}
-                contentDescription={t("activityDetail.done")}
+                contentDescription={t("animal.back")}
               />
             </IconButton>
 
@@ -463,11 +460,9 @@ const historyStyles = StyleSheet.create({
     width: "100%",
   },
   filterBar: {
+    paddingHorizontal: Spacing.md,
     paddingBottom: Spacing.sm,
     gap: Spacing.sm,
-  },
-  filterBarRowInset: {
-    paddingHorizontal: Spacing.lg,
   },
   emptyPanel: {
     paddingHorizontal: Spacing.md,

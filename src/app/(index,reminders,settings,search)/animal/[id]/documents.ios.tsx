@@ -20,27 +20,19 @@ import {
   shapes,
   tint,
 } from "@expo/ui/swift-ui/modifiers";
-import { useValue } from "@legendapp/state/react";
-import { router, Stack } from "expo-router";
-import { Alert, StyleSheet, View } from "react-native";
+import { Stack } from "expo-router";
+import { StyleSheet, View } from "react-native";
 import { useTranslation } from "react-i18next";
 
-import { AnimalNotFound, useAnimalRoute } from "@/components/animal-route";
+import { AnimalNotFound } from "@/components/animal-route";
 import { EmptyState } from "@/components/empty-state";
 import { FormSectionHeader, useFormModifiers } from "@/components/form-sheet";
 import { Spacing, type SFSymbolName, type Theme } from "@/constants/theme";
 import { typeFont } from "@/constants/type-font";
+import { useAnimalDocuments } from "@/hooks/use-animal-documents";
 import { useTheme } from "@/hooks/use-theme";
-import {
-  DOCUMENT_KINDS,
-  documents$,
-  documentsForAnimal,
-  removeDocument,
-  type AnimalDocument,
-  type DocumentKind,
-} from "@/state/document";
-import { formatAbsoluteDate } from "@/utils/format-date";
-import { formatFileSize } from "@/utils/format-number";
+import { type AnimalDocument, type DocumentKind } from "@/state/document";
+import { documentA11yLabel, documentMeta } from "@/utils/document-display";
 
 import DOCUMENT_ICON from "@/assets/images/icons/description.xml";
 
@@ -53,41 +45,30 @@ const KIND_SYMBOLS: Record<DocumentKind, SFSymbolName> = {
   other: "paperclip",
 };
 
-function documentMeta(document: AnimalDocument): string {
-  return [
-    document.issuedDate ? formatAbsoluteDate(document.issuedDate) : null,
-    formatFileSize(document.size),
-  ]
-    .filter((part): part is string => Boolean(part))
-    .join(" · ");
-}
-
 type DocumentRowProps = {
   document: AnimalDocument;
   theme: Theme;
+  onPreview: () => void;
+  onEdit: () => void;
   onDelete: () => void;
 };
 
-function DocumentRow({ document, theme, onDelete }: DocumentRowProps) {
+function DocumentRow({
+  document,
+  theme,
+  onPreview,
+  onEdit,
+  onDelete,
+}: DocumentRowProps) {
   const { t } = useTranslation();
-  const meta = documentMeta(document);
-  const kindLabel = t(`documents.kind.${document.kind}`);
 
   return (
     <SwipeActions>
       <Button
-        onPress={() =>
-          router.push(
-            `/animal/${document.animalId}/document-preview?documentId=${document.id}`,
-          )
-        }
+        onPress={onPreview}
         modifiers={[
           buttonStyle("plain"),
-          accessibilityLabel(
-            [document.title, kindLabel, meta]
-              .filter((part): part is string => Boolean(part))
-              .join(", "),
-          ),
+          accessibilityLabel(documentA11yLabel(t, document)),
           accessibilityHint(t("a11y.documents.row.hint")),
         ]}
       >
@@ -110,7 +91,7 @@ function DocumentRow({ document, theme, onDelete }: DocumentRowProps) {
             <Text
               modifiers={[typeFont("data"), foregroundStyle(theme.textMuted)]}
             >
-              {meta}
+              {documentMeta(document)}
             </Text>
           </VStack>
           <Spacer />
@@ -125,11 +106,7 @@ function DocumentRow({ document, theme, onDelete }: DocumentRowProps) {
         <Button
           label={t("documents.swipe.edit")}
           systemImage="square.and.pencil"
-          onPress={() =>
-            router.push(
-              `/animal/${document.animalId}/document?documentId=${document.id}`,
-            )
-          }
+          onPress={onEdit}
           modifiers={[tint(theme.primary)]}
         />
       </SwipeActions.Actions>
@@ -150,32 +127,17 @@ export default function AnimalDocumentsScreen() {
   const theme = useTheme();
   const { t } = useTranslation();
   const modifiers = useFormModifiers();
-  const { id, animal } = useAnimalRoute();
-  const documents = useValue(documents$);
+  const {
+    animal,
+    sections,
+    isEmpty,
+    openAdd,
+    openPreview,
+    openEdit,
+    confirmDelete,
+  } = useAnimalDocuments();
 
   if (!animal) return <AnimalNotFound />;
-
-  const animalDocuments = documentsForAnimal(id, documents);
-  const sections = DOCUMENT_KINDS.map((kind) => ({
-    kind,
-    items: animalDocuments.filter((document) => document.kind === kind),
-  })).filter((section) => section.items.length > 0);
-
-  const openAdd = () => router.push(`/animal/${id}/document`);
-
-  const confirmDelete = (document: AnimalDocument) =>
-    Alert.alert(
-      t("documents.deleteTitle", { title: document.title }),
-      t("documents.deleteMessage"),
-      [
-        { text: t("documents.cancel"), style: "cancel" },
-        {
-          text: t("documents.deleteConfirm"),
-          style: "destructive",
-          onPress: () => removeDocument(document.id),
-        },
-      ],
-    );
 
   return (
     <>
@@ -189,7 +151,7 @@ export default function AnimalDocumentsScreen() {
         />
       </Stack.Toolbar>
 
-      {animalDocuments.length === 0 ? (
+      {isEmpty ? (
         <View style={[styles.empty, { backgroundColor: theme.bg }]}>
           <EmptyState
             icon={DOCUMENT_ICON}
@@ -209,11 +171,7 @@ export default function AnimalDocumentsScreen() {
             {sections.map((section) => (
               <Section
                 key={section.kind}
-                header={
-                  <FormSectionHeader>
-                    {t(`documents.kind.${section.kind}`)}
-                  </FormSectionHeader>
-                }
+                header={<FormSectionHeader>{section.title}</FormSectionHeader>}
                 modifiers={modifiers.row}
               >
                 {section.items.map((document) => (
@@ -221,6 +179,8 @@ export default function AnimalDocumentsScreen() {
                     key={document.id}
                     document={document}
                     theme={theme}
+                    onPreview={() => openPreview(document)}
+                    onEdit={() => openEdit(document)}
                     onDelete={() => confirmDelete(document)}
                   />
                 ))}

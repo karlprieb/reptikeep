@@ -1,7 +1,5 @@
-import { useSelector as useValue } from "@legendapp/state/react";
 import { router, Stack } from "expo-router";
 import { useHeaderHeight } from "expo-router/react-navigation";
-import { useMemo } from "react";
 import { Platform, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -9,46 +7,34 @@ import { useTranslation } from "react-i18next";
 
 import { PageHeader } from "@/components/page-header";
 import { ReptileList } from "@/components/reptile-list";
+import { useReptileList } from "@/hooks/use-reptile-list";
 import { useTheme } from "@/hooks/use-theme";
-import { animals$ } from "@/state/animal";
-import {
-  setReptileSort,
-  setReptileView,
-  settings$,
-  type ReptileViewMode,
-} from "@/state/settings";
-import { summaries$, summaryLookups } from "@/state/summary";
-import type { AnimalSortField, SortDirection } from "@/utils/animal-sort";
-import { sortAnimals } from "@/utils/animal-sort";
+import type { ReptileViewMode } from "@/state/settings";
+import type { SortDirection } from "@/utils/animal-sort";
 
 const handleAdd = () => router.push("/add-reptile");
 
 const GLASS_TAB_BAR = parseInt(String(Platform.Version), 10) >= 26;
 const CLASSIC_TAB_BAR_HEIGHT = 49;
 
-const SORT_FIELDS: AnimalSortField[] = [
-  "name",
-  "commonName",
-  "scientificName",
-  "lastActivity",
-];
+const VIEW_ICONS: Record<
+  ReptileViewMode,
+  "square.grid.2x2" | "square" | "list.bullet"
+> = {
+  cards: "square",
+  grid: "square.grid.2x2",
+  list: "list.bullet",
+};
 
-const VIEW_MODES: {
-  mode: ReptileViewMode;
-  icon: "square.grid.2x2" | "square" | "list.bullet";
-}[] = [
-  { mode: "cards", icon: "square" },
-  { mode: "grid", icon: "square.grid.2x2" },
-  { mode: "list", icon: "list.bullet" },
-];
+const DIRECTION_ICONS: Record<SortDirection, "arrow.up" | "arrow.down"> = {
+  asc: "arrow.up",
+  desc: "arrow.down",
+};
 
 export default function ReptilesScreen() {
   const theme = useTheme();
   const { t } = useTranslation();
-  const animalsRecord = useValue(animals$);
-  const summaries = useValue(summaries$);
-  const sort = useValue(settings$.reptileSort);
-  const view = useValue(settings$.reptileView);
+  const list = useReptileList();
   const windowHeight = useWindowDimensions().height;
   const headerHeight = useHeaderHeight();
   const safeAreaBottom = useSafeAreaInsets().bottom;
@@ -56,29 +42,15 @@ export default function ReptilesScreen() {
     safeAreaBottom + (GLASS_TAB_BAR ? 0 : CLASSIC_TAB_BAR_HEIGHT);
   const emptyMinHeight = windowHeight - headerHeight - tabBarHeight;
 
-  const { lastFed, lastWater, lastClean, lastActivity } = useMemo(
-    () => summaryLookups(summaries),
-    [summaries],
-  );
-  const animals = useMemo(
-    () => sortAnimals(Object.values(animalsRecord), sort, lastActivity),
-    [animalsRecord, sort, lastActivity],
-  );
-
-  const setSortField = (field: AnimalSortField) =>
-    setReptileSort({ ...sort, field });
-  const setSortDirection = (direction: SortDirection) =>
-    setReptileSort({ ...sort, direction });
-
   return (
     <>
       <ReptileList
-        key={view}
-        animals={animals}
-        lastFed={lastFed}
-        lastWaterChange={lastWater}
-        lastClean={lastClean}
-        viewMode={view}
+        key={list.view}
+        animals={list.animals}
+        lastFed={list.lastFed}
+        lastWaterChange={list.lastWater}
+        lastClean={list.lastClean}
+        viewMode={list.view}
         onAddPress={handleAdd}
         emptyMinHeight={emptyMinHeight}
       />
@@ -108,43 +80,39 @@ export default function ReptilesScreen() {
                 icon="arrow.up.arrow.down"
               >
                 <Stack.Toolbar.Menu inline>
-                  {SORT_FIELDS.map((field) => (
+                  {list.fieldRows.map((row) => (
                     <Stack.Toolbar.MenuAction
-                      key={field}
-                      isOn={sort.field === field}
-                      onPress={() => setSortField(field)}
+                      key={row.value}
+                      isOn={row.selected}
+                      onPress={() => list.setSortField(row.value)}
                     >
-                      {t(`reptiles.sort.${field}`)}
+                      {row.label}
                     </Stack.Toolbar.MenuAction>
                   ))}
                 </Stack.Toolbar.Menu>
                 <Stack.Toolbar.Menu inline>
-                  <Stack.Toolbar.MenuAction
-                    icon="arrow.up"
-                    isOn={sort.direction === "asc"}
-                    onPress={() => setSortDirection("asc")}
-                  >
-                    {t("reptiles.sort.ascending")}
-                  </Stack.Toolbar.MenuAction>
-                  <Stack.Toolbar.MenuAction
-                    icon="arrow.down"
-                    isOn={sort.direction === "desc"}
-                    onPress={() => setSortDirection("desc")}
-                  >
-                    {t("reptiles.sort.descending")}
-                  </Stack.Toolbar.MenuAction>
+                  {list.directionRows.map((row) => (
+                    <Stack.Toolbar.MenuAction
+                      key={row.value}
+                      icon={DIRECTION_ICONS[row.value]}
+                      isOn={row.selected}
+                      onPress={() => list.setSortDirection(row.value)}
+                    >
+                      {row.label}
+                    </Stack.Toolbar.MenuAction>
+                  ))}
                 </Stack.Toolbar.Menu>
               </Stack.Toolbar.Menu>
             </Stack.Toolbar.Menu>
             <Stack.Toolbar.Menu inline>
-              {VIEW_MODES.map(({ mode, icon }) => (
+              {list.viewRows.map((row) => (
                 <Stack.Toolbar.MenuAction
-                  key={mode}
-                  icon={icon}
-                  isOn={view === mode}
-                  onPress={() => setReptileView(mode)}
+                  key={row.value}
+                  icon={VIEW_ICONS[row.value]}
+                  isOn={row.selected}
+                  onPress={() => list.setView(row.value)}
                 >
-                  {t(`reptiles.view.${mode}`)}
+                  {row.label}
                 </Stack.Toolbar.MenuAction>
               ))}
             </Stack.Toolbar.Menu>

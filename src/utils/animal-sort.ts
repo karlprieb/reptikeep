@@ -4,6 +4,15 @@ export type AnimalSortField =
   "name" | "commonName" | "scientificName" | "lastActivity";
 export type SortDirection = "asc" | "desc";
 
+export const SORT_FIELDS: readonly AnimalSortField[] = [
+  "name",
+  "commonName",
+  "scientificName",
+  "lastActivity",
+];
+
+export const SORT_DIRECTIONS: readonly SortDirection[] = ["asc", "desc"];
+
 export interface AnimalSort {
   field: AnimalSortField;
   direction: SortDirection;

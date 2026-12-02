@@ -11,6 +11,17 @@ export type LanguageSetting = "system" | SupportedLanguage;
 
 export type ReptileViewMode = "cards" | "grid" | "list";
 
+export const VIEW_MODES: readonly ReptileViewMode[] = ["cards", "grid", "list"];
+
+export const LANGUAGE_OPTIONS: readonly {
+  value: LanguageSetting;
+  labelKey: string;
+}[] = [
+  { value: "system", labelKey: "settings.followDevice" },
+  { value: "en", labelKey: "settings.english" },
+  { value: "pt-BR", labelKey: "settings.portuguese" },
+];
+
 export interface LabelDefaults {
   size: LabelSize;
   target: LabelTarget;

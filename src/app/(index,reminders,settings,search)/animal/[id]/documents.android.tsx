@@ -1,4 +1,3 @@
-import { useValue } from "@legendapp/state/react";
 import {
   Box,
   Column,
@@ -14,15 +13,22 @@ import {
   clickable,
   fillMaxWidth,
   padding,
+  semantics,
   weight,
 } from "@expo/ui/jetpack-compose/modifiers";
 import { router } from "expo-router";
 import { useState } from "react";
-import { Alert, Animated, StatusBar, StyleSheet, View } from "react-native";
+import {
+  Animated,
+  StatusBar,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+} from "react-native";
 import { useTranslation } from "react-i18next";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { AnimalNotFound, useAnimalRoute } from "@/components/animal-route";
+import { AnimalNotFound } from "@/components/animal-route";
 import { EmptyState } from "@/components/empty-state";
 import { formSheetAndroidStyles as styles } from "@/constants/form-sheet-android";
 import {
@@ -34,16 +40,11 @@ import {
 import { DocumentKindIcons } from "@/constants/document-icons";
 import { Spacing } from "@/constants/theme";
 import { composeTextStyle } from "@/constants/type-font-compose";
+import { useAnimalDocuments } from "@/hooks/use-animal-documents";
 import { useColorScheme, useTheme } from "@/hooks/use-theme";
-import {
-  DOCUMENT_KINDS,
-  documents$,
-  documentsForAnimal,
-  removeDocument,
-  type AnimalDocument,
-} from "@/state/document";
-import { formatAbsoluteDate } from "@/utils/format-date";
-import { formatFileSize } from "@/utils/format-number";
+import { type AnimalDocument } from "@/state/document";
+import { joinA11y } from "@/utils/a11y";
+import { documentA11yLabel, documentMeta } from "@/utils/document-display";
 
 import ADD_ICON from "@/assets/images/icons/add.xml";
 import ARROW_BACK_ICON from "@/assets/images/icons/arrow-back.xml";
@@ -53,39 +54,34 @@ import MODE_EDIT_ICON from "@/assets/images/icons/mode-edit.xml";
 import MORE_VERT_ICON from "@/assets/images/icons/more-vert.xml";
 import DOCUMENT_ICON from "@/assets/images/icons/description.xml";
 
-function documentMeta(document: AnimalDocument): string {
-  return [
-    document.issuedDate ? formatAbsoluteDate(document.issuedDate) : null,
-    formatFileSize(document.size),
-  ]
-    .filter((part): part is string => Boolean(part))
-    .join(" · ");
-}
-
 function DocumentRow({
   document,
   iconSize,
+  onPreview,
+  onEdit,
   onDelete,
 }: {
   document: AnimalDocument;
   iconSize: number;
+  onPreview: () => void;
+  onEdit: () => void;
   onDelete: () => void;
 }) {
   const theme = useTheme();
   const { t } = useTranslation();
   const [menuOpen, setMenuOpen] = useState(false);
-  const meta = documentMeta(document);
-  const kindLabel = t(`documents.kind.${document.kind}`);
 
   return (
     <Box
       modifiers={[
         fillMaxWidth(),
-        clickable(() =>
-          router.push(
-            `/animal/${document.animalId}/document-preview?documentId=${document.id}`,
-          ),
-        ),
+        semantics({
+          contentDescription: joinA11y([
+            documentA11yLabel(t, document),
+            t("a11y.documents.row.hint"),
+          ]),
+        }),
+        clickable(onPreview),
       ]}
     >
       <Row
@@ -97,7 +93,6 @@ function DocumentRow({
           source={DocumentKindIcons[document.kind]}
           tint={theme.textSecondary}
           size={iconSize}
-          contentDescription={kindLabel}
         />
         <Column
           horizontalAlignment="start"
@@ -113,7 +108,7 @@ function DocumentRow({
             {document.title}
           </Text>
           <Text style={composeTextStyle("data")} color={theme.textMuted}>
-            {meta}
+            {documentMeta(document)}
           </Text>
         </Column>
 
@@ -139,9 +134,7 @@ function DocumentRow({
             <DropdownMenuItem
               onClick={() => {
                 setMenuOpen(false);
-                router.push(
-                  `/animal/${document.animalId}/document?documentId=${document.id}`,
-                );
+                onEdit();
               }}
             >
               <DropdownMenuItem.Text>
@@ -194,39 +187,25 @@ export default function AnimalDocumentsScreen() {
   const scheme = useColorScheme();
   const insets = useSafeAreaInsets();
   const { t } = useTranslation();
-  const { id, animal } = useAnimalRoute();
-  const documents = useValue(documents$);
+  const { fontScale } = useWindowDimensions();
+  const {
+    animal,
+    sections,
+    isEmpty,
+    openAdd,
+    openPreview,
+    openEdit,
+    confirmDelete,
+  } = useAnimalDocuments();
   const { lifted, onScroll } = useScrollLift();
 
   if (!animal) return <AnimalNotFound />;
 
-  const animalDocuments = documentsForAnimal(id, documents);
-  const sections = DOCUMENT_KINDS.map((kind) => ({
-    kind,
-    items: animalDocuments.filter((document) => document.kind === kind),
-  })).filter((section) => section.items.length > 0);
-
-  const openAdd = () => router.push(`/animal/${id}/document`);
-
-  const confirmDelete = (document: AnimalDocument) =>
-    Alert.alert(
-      t("documents.deleteTitle", { title: document.title }),
-      t("documents.deleteMessage"),
-      [
-        { text: t("documents.cancel"), style: "cancel" },
-        {
-          text: t("documents.deleteConfirm"),
-          style: "destructive",
-          onPress: () => removeDocument(document.id),
-        },
-      ],
-    );
-
-  const iconSize = ACTION_ICON_SIZE;
+  const iconSize = ACTION_ICON_SIZE * Math.min(fontScale, 2);
 
   return (
     <View style={[styles.root, { backgroundColor: theme.bg }]}>
-      {animalDocuments.length === 0 ? (
+      {isEmpty ? (
         <View
           style={[
             documentsStyles.empty,
@@ -280,13 +259,15 @@ export default function AnimalDocumentsScreen() {
                     style={composeTextStyle("label")}
                     color={theme.textSecondary}
                   >
-                    {t(`documents.kind.${section.kind}`).toUpperCase()}
+                    {section.title.toUpperCase()}
                   </Text>
                   {section.items.map((document) => (
                     <DocumentRow
                       key={document.id}
                       document={document}
                       iconSize={iconSize}
+                      onPreview={() => openPreview(document)}
+                      onEdit={() => openEdit(document)}
                       onDelete={() => confirmDelete(document)}
                     />
                   ))}
@@ -336,7 +317,7 @@ export default function AnimalDocumentsScreen() {
                 source={ARROW_BACK_ICON}
                 tint={theme.text}
                 size={iconSize}
-                contentDescription={t("activityDetail.done")}
+                contentDescription={t("animal.back")}
               />
             </IconButton>
 

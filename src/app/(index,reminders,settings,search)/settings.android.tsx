@@ -20,71 +20,34 @@ import {
   toggleable,
   weight,
 } from "@expo/ui/jetpack-compose/modifiers";
-import { useValue } from "@legendapp/state/react";
 import { router } from "expo-router";
-import { useEffect, useMemo, useState } from "react";
-import {
-  Animated,
-  KeyboardAvoidingView,
-  Linking,
-  StyleSheet,
-  View,
-} from "react-native";
+import { useEffect, useState } from "react";
+import { Animated, KeyboardAvoidingView, StyleSheet, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { BAR_HEIGHT, MaterialAppBar } from "@/components/material-app-bar";
 import { Spacing, type Theme } from "@/constants/theme";
 import { composeTextStyle, SECTION_LABEL } from "@/constants/type-font-compose";
-import { useCareScheduleEditor } from "@/hooks/use-care-schedule-editor";
-import { useReminderPermission } from "@/hooks/use-reminder-permission";
+import { useSettingsScreen } from "@/hooks/use-settings-screen";
 import { useTheme } from "@/hooks/use-theme";
-import { SCHEDULE_FREQUENCIES } from "@/state/care-schedule";
-import { DEFECATION_TYPES } from "@/state/defecation";
-import { defaults$, FEEDING_MEASURES } from "@/state/logging-defaults";
-import { requestExactAlarmPermission } from "@/state/notifications";
-import { reminders$ } from "@/state/reminders";
-import { settings$, setLanguage, type LanguageSetting } from "@/state/settings";
-import { atClockTime, formatClockTime } from "@/utils/format-date";
-import type { ScheduleSelection } from "@/utils/schedule";
-import { WEIGHT_UNITS } from "@/utils/weight-unit";
+import type { OptionRow } from "@/utils/form-sheet-shared";
 
 import CHECK_ICON from "@/assets/images/icons/check.xml";
 
 const ROW_MIN_HEIGHT = 64;
 const ACTION_ICON_SIZE = 24;
 
-const LANGUAGE_OPTIONS: { value: LanguageSetting; labelKey: string }[] = [
-  { value: "system", labelKey: "settings.followDevice" },
-  { value: "en", labelKey: "settings.english" },
-  { value: "pt-BR", labelKey: "settings.portuguese" },
-];
-
 export default function SettingsScreen() {
   const theme = useTheme();
   const { t } = useTranslation();
-  const currentLanguage = useValue(settings$.language);
-  const globalDefaults = useValue(defaults$);
-  const water = useCareScheduleEditor("water");
-  const cleaning = useCareScheduleEditor("cleaning");
-  const reminderTime = useValue(reminders$);
-  const { exactAlarm, setExactAlarm } = useReminderPermission();
+  const settings = useSettingsScreen();
+  const { defaults, water, cleaning, exactAlarm } = settings;
 
   const [scrollY] = useState(() => new Animated.Value(0));
   const insets = useSafeAreaInsets();
   const appBarHeight = insets.top + BAR_HEIGHT;
   const [showTimePicker, setShowTimePicker] = useState(false);
-
-  const reminderLabel = formatClockTime(reminderTime.hour, reminderTime.minute);
-  const reminderDate = useMemo(
-    () => atClockTime(new Date(), reminderTime.hour, reminderTime.minute),
-    [reminderTime.hour, reminderTime.minute],
-  );
-
-  const frequencyItems = SCHEDULE_FREQUENCIES.map((value) => ({
-    value: value as ScheduleSelection,
-    label: t(`schedule.frequency.${value}`),
-  }));
 
   return (
     <>
@@ -113,51 +76,35 @@ export default function SettingsScreen() {
               <SectionHeader theme={theme} title={t("defaults.section")} />
               <MenuRow
                 theme={theme}
-                title={t("defaults.mealMeasure")}
-                value={t(`feedingForm.measure.${globalDefaults.mealMeasure}`)}
-                hint={t("a11y.defaults.mealMeasure.hint")}
-                items={FEEDING_MEASURES.map((value) => ({
-                  value,
-                  label: t(`feedingForm.measure.${value}`),
-                }))}
-                selected={globalDefaults.mealMeasure}
-                onSelect={(value) => defaults$.mealMeasure.set(value)}
+                title={defaults.mealMeasure.label}
+                value={defaults.mealMeasure.summary}
+                hint={defaults.mealMeasure.hint}
+                items={defaults.mealMeasure.rows}
+                onSelect={defaults.mealMeasure.onChange}
               />
               <ToggleRow
                 theme={theme}
-                title={t("defaults.frozen")}
-                supporting={t(
-                  globalDefaults.frozen
-                    ? "defaults.frozenYes"
-                    : "defaults.frozenNo",
-                )}
-                hint={t("a11y.defaults.frozen.hint")}
-                checked={globalDefaults.frozen}
-                onCheckedChange={(value) => defaults$.frozen.set(value)}
+                title={defaults.frozen.label}
+                supporting={defaults.frozen.summary}
+                hint={defaults.frozen.hint}
+                checked={defaults.frozen.value}
+                onCheckedChange={defaults.frozen.onChange}
               />
               <MenuRow
                 theme={theme}
-                title={t("defaults.weightUnit")}
-                value={t(`feedingForm.units.${globalDefaults.weightUnit}`)}
-                hint={t("a11y.defaults.weightUnit.hint")}
-                items={WEIGHT_UNITS.map((value) => ({
-                  value,
-                  label: t(`feedingForm.units.${value}`),
-                }))}
-                selected={globalDefaults.weightUnit}
-                onSelect={(value) => defaults$.weightUnit.set(value)}
+                title={defaults.weightUnit.label}
+                value={defaults.weightUnit.summary}
+                hint={defaults.weightUnit.hint}
+                items={defaults.weightUnit.rows}
+                onSelect={defaults.weightUnit.onChange}
               />
               <MenuRow
                 theme={theme}
-                title={t("defaults.poopType")}
-                value={t(`timeline.poop.${globalDefaults.poopType}`)}
-                hint={t("a11y.defaults.poopType.hint")}
-                items={DEFECATION_TYPES.map((value) => ({
-                  value,
-                  label: t(`timeline.poop.${value}`),
-                }))}
-                selected={globalDefaults.poopType}
-                onSelect={(value) => defaults$.poopType.set(value)}
+                title={defaults.poopType.label}
+                value={defaults.poopType.summary}
+                hint={defaults.poopType.hint}
+                items={defaults.poopType.rows}
+                onSelect={defaults.poopType.onChange}
               />
               <SectionFooter theme={theme} text={t("defaults.globalFooter")} />
 
@@ -168,36 +115,25 @@ export default function SettingsScreen() {
               <NavRow
                 theme={theme}
                 title={t("reminders.settings.time")}
-                value={reminderLabel}
+                value={settings.reminderTimeLabel}
                 hint={t("a11y.reminders.time.hint")}
                 onClick={() => setShowTimePicker(true)}
               />
               {exactAlarm ? (
                 <NavRow
                   theme={theme}
-                  title={t("reminders.exactAlarm.title")}
-                  value={t(
-                    exactAlarm === "granted"
-                      ? "reminders.exactAlarm.on"
-                      : "reminders.exactAlarm.off",
-                  )}
-                  hint={t(
-                    exactAlarm === "granted"
-                      ? "a11y.reminders.openSettings.hint"
-                      : "a11y.reminders.exactAlarm.hint",
-                  )}
-                  onClick={() => {
-                    if (exactAlarm === "granted") void Linking.openSettings();
-                    else void requestExactAlarmPermission().then(setExactAlarm);
-                  }}
+                  title={exactAlarm.title}
+                  value={exactAlarm.value}
+                  hint={exactAlarm.hint}
+                  onClick={exactAlarm.onPress}
                 />
               ) : null}
               <ToggleRow
                 theme={theme}
                 title={t("reminders.settings.birthdays")}
                 hint={t("a11y.reminders.birthdays.hint")}
-                checked={reminderTime.birthdays}
-                onCheckedChange={(value) => reminders$.birthdays.set(value)}
+                checked={settings.birthdays}
+                onCheckedChange={settings.setBirthdays}
               />
               <SectionFooter
                 theme={theme}
@@ -216,10 +152,9 @@ export default function SettingsScreen() {
                 <MenuRow
                   theme={theme}
                   title={t("schedule.frequency.label")}
-                  value={t(`schedule.frequency.${water.selection}`)}
+                  value={water.frequencyLabel}
                   hint={t("a11y.waterSchedule.frequency.hint")}
-                  items={frequencyItems}
-                  selected={water.selection}
+                  items={water.frequencyRows}
                   onSelect={water.setSelection}
                 />
               ) : null}
@@ -257,10 +192,9 @@ export default function SettingsScreen() {
                 <MenuRow
                   theme={theme}
                   title={t("schedule.frequency.label")}
-                  value={t(`schedule.frequency.${cleaning.selection}`)}
+                  value={cleaning.frequencyLabel}
                   hint={t("a11y.cleaningSchedule.frequency.hint")}
-                  items={frequencyItems}
-                  selected={cleaning.selection}
+                  items={cleaning.frequencyRows}
                   onSelect={cleaning.setSelection}
                 />
               ) : null}
@@ -287,18 +221,10 @@ export default function SettingsScreen() {
               <MenuRow
                 theme={theme}
                 title={t("settings.language")}
-                value={t(
-                  LANGUAGE_OPTIONS.find(
-                    (option) => option.value === currentLanguage,
-                  )?.labelKey ?? "settings.followDevice",
-                )}
+                value={settings.languageLabel}
                 hint={t("a11y.language.hint")}
-                items={LANGUAGE_OPTIONS.map((option) => ({
-                  value: option.value,
-                  label: t(option.labelKey),
-                }))}
-                selected={currentLanguage}
-                onSelect={setLanguage}
+                items={settings.languageRows}
+                onSelect={settings.setLanguage}
               />
               <NavRow
                 theme={theme}
@@ -323,12 +249,9 @@ export default function SettingsScreen() {
           <View style={styles.dialogHost} pointerEvents="box-none">
             <Host matchContents seedColor={theme.primary}>
               <TimePickerDialog
-                initialDate={reminderDate.toISOString()}
+                initialDate={settings.reminderDate.toISOString()}
                 onDateSelected={(next) => {
-                  reminders$.assign({
-                    hour: next.getHours(),
-                    minute: next.getMinutes(),
-                  });
+                  settings.setReminderTime(next);
                   setShowTimePicker(false);
                 }}
                 onDismissRequest={() => setShowTimePicker(false)}
@@ -516,15 +439,13 @@ function MenuRow<T extends string>({
   value,
   hint,
   items,
-  selected,
   onSelect,
 }: {
   theme: Theme;
   title: string;
   value: string;
   hint?: string;
-  items: { value: T; label: string }[];
-  selected: T | undefined;
+  items: OptionRow<T>[];
   onSelect: (value: T) => void;
 }) {
   const { t } = useTranslation();
@@ -570,7 +491,7 @@ function MenuRow<T extends string>({
                 {item.label}
               </Text>
             </DropdownMenuItem.Text>
-            {item.value === selected ? (
+            {item.selected ? (
               <DropdownMenuItem.TrailingIcon>
                 <Icon
                   source={CHECK_ICON}

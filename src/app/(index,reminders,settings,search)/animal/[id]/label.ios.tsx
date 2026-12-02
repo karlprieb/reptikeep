@@ -2,6 +2,7 @@ import {
   Form,
   Host,
   LabeledContent,
+  Picker,
   Section,
   Text,
   TextField,
@@ -15,7 +16,9 @@ import {
   keyboardType,
   listRowBackground,
   multilineTextAlignment,
+  pickerStyle,
   scrollDismissesKeyboard,
+  tag,
 } from "@expo/ui/swift-ui/modifiers";
 import { Stack } from "expo-router";
 import { useHeaderHeight } from "expo-router/react-navigation";
@@ -24,20 +27,51 @@ import PdfRendererView from "react-native-pdf-renderer";
 import { useTranslation } from "react-i18next";
 
 import { AnimalNotFound, useAnimalRoute } from "@/components/animal-route";
-import { DefaultPicker, useFormModifiers } from "@/components/form-sheet";
+import { useFormModifiers } from "@/components/form-sheet";
 import { ThemedText } from "@/components/themed-text";
 import { Radius, Spacing, Typography } from "@/constants/theme";
 import { useLabelEditor } from "@/hooks/use-label-editor";
 import { useTheme } from "@/hooks/use-theme";
-import {
-  LABEL_SIZES,
-  LABEL_TARGETS,
-  CUSTOM_LABEL_WIDTH,
-  labelPageGeometry,
-  PAPER_SIZES,
-} from "@/utils/animal-label";
+import { CUSTOM_LABEL_WIDTH, labelPageGeometry } from "@/utils/animal-label";
+import type { OptionRow } from "@/utils/form-sheet-shared";
 
 const PREVIEW = labelPageGeometry("tag");
+
+type OptionPickerProps<T extends string> = {
+  label: string;
+  hint: string;
+  options: OptionRow<T>[];
+  onChange: (value: T) => void;
+};
+
+function OptionPicker<T extends string>({
+  label,
+  hint,
+  options,
+  onChange,
+}: OptionPickerProps<T>) {
+  const theme = useTheme();
+
+  return (
+    <Picker
+      label={label}
+      selection={options.find((option) => option.selected)?.value}
+      onSelectionChange={(selected) => onChange(selected as T)}
+      modifiers={[
+        accessibilityLabel(label),
+        accessibilityHint(hint),
+        pickerStyle("menu"),
+        listRowBackground(theme.surface),
+      ]}
+    >
+      {options.map((option) => (
+        <Text key={option.value} modifiers={[tag(option.value)]}>
+          {option.label}
+        </Text>
+      ))}
+    </Picker>
+  );
+}
 
 export default function AnimalLabelScreen() {
   const theme = useTheme();
@@ -59,11 +93,13 @@ export default function AnimalLabelScreen() {
     >
       <TextField
         text={dimension === "width" ? widthText : heightText}
-        onTextChange={(value) => {
-          const other = label.changeCustomDimension(dimension, value);
-          if (other === undefined) return;
-          (dimension === "width" ? heightText : widthText).set(other);
-        }}
+        onTextChange={(value) =>
+          label.onCustomDimensionText(
+            dimension,
+            value,
+            dimension === "width" ? heightText : widthText,
+          )
+        }
         modifiers={[
           accessibilityLabel(t(`label.size.${dimension}`)),
           accessibilityHint(t("a11y.label.customSize.hint")),
@@ -157,31 +193,25 @@ export default function AnimalLabelScreen() {
                 ) : undefined
               }
             >
-              <DefaultPicker
+              <OptionPicker
                 label={t("label.size.label")}
                 hint={t("a11y.label.size.hint")}
-                options={LABEL_SIZES}
-                describe={label.describeSize}
-                value={label.size}
-                onChange={(value) => value && label.changeSize(value)}
+                options={label.sizeOptions}
+                onChange={label.changeSize}
               />
               {label.size === "custom" ? customField("width") : null}
               {label.size === "custom" ? customField("height") : null}
-              <DefaultPicker
+              <OptionPicker
                 label={t("label.target.label")}
                 hint={t("a11y.label.target.hint")}
-                options={LABEL_TARGETS}
-                describe={(value) => t(`label.target.${value}`)}
-                value={label.target}
-                onChange={(value) => value && label.changeTarget(value)}
+                options={label.targetOptions}
+                onChange={label.changeTarget}
               />
-              <DefaultPicker
+              <OptionPicker
                 label={t("label.paper.label")}
                 hint={t("a11y.label.paper.hint")}
-                options={PAPER_SIZES}
-                describe={(value) => t(`label.paper.${value}`)}
-                value={label.paper}
-                onChange={(value) => value && label.changePaper(value)}
+                options={label.paperOptions}
+                onChange={label.changePaper}
               />
             </Section>
             <Section
