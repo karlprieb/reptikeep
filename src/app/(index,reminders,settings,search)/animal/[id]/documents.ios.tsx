@@ -42,6 +42,8 @@ import {
 import { formatAbsoluteDate } from "@/utils/format-date";
 import { formatFileSize } from "@/utils/format-number";
 
+import DOCUMENT_ICON from "@/assets/images/icons/description.xml";
+
 const KIND_SYMBOLS: Record<DocumentKind, SFSymbolName> = {
   invoice: "doc.text",
   authenticity: "checkmark.seal",
@@ -190,6 +192,7 @@ export default function AnimalDocumentsScreen() {
       {animalDocuments.length === 0 ? (
         <View style={[styles.empty, { backgroundColor: theme.bg }]}>
           <EmptyState
+            icon={DOCUMENT_ICON}
             title={t("documents.empty.title")}
             description={t("documents.empty.description")}
             systemImage="doc.text"

@@ -53,6 +53,7 @@ import ARROW_BACK_ICON from "@/assets/images/icons/arrow-back.xml";
 import CALENDAR_ICON from "@/assets/images/icons/calendar-month.xml";
 import CHECK_ICON from "@/assets/images/icons/check.xml";
 import FILTER_LIST_ICON from "@/assets/images/icons/filter-list.xml";
+import FILTER_ICON from "@/assets/images/icons/filter-list.xml";
 
 function RangeSummaryRow({
   from,
@@ -169,6 +170,8 @@ function FilteredEmptyPanel({
         ]}
       >
         <EmptyStateContent
+          systemImage="line.3.horizontal.decrease.circle"
+          icon={FILTER_ICON}
           title={t("timeline.filtered.empty.title")}
           description={t("timeline.filtered.empty.subtitle", { animalName })}
           action={{

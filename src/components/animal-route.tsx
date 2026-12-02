@@ -8,6 +8,8 @@ import { Spacing } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
 import { animals$ } from "@/state/animal";
 
+import HELP_ICON from "@/assets/images/icons/help.xml";
+
 export function useAnimalRoute() {
   const { id, activityId } = useLocalSearchParams<{
     id: string;
@@ -30,6 +32,7 @@ export function AnimalNotFound({ title, description }: AnimalNotFoundProps) {
   return (
     <View style={[styles.notFound, { backgroundColor: theme.bg }]}>
       <EmptyState
+        icon={HELP_ICON}
         title={title ?? t("animal.notFound")}
         description={description ?? t("animal.notFoundSubtitle")}
         systemImage="questionmark.circle"

@@ -64,6 +64,8 @@ import { type ReminderRoutine } from "@/state/care-schedule";
 import { type CareReminder } from "@/utils/care-reminders";
 import { ROUTINE_CATEGORY } from "@/utils/reminder-actions";
 
+import NOTIFICATIONS_ICON from "@/assets/images/icons/notifications.xml";
+
 const ROUTINE_SYMBOLS: Record<ReminderRoutine, SFSymbolName> = {
   feed: ActivitySymbols.feed,
   water: "drop.fill",
@@ -458,6 +460,7 @@ export default function RemindersScreen() {
       >
         {reminders.length === 0 ? (
           <EmptyState
+            icon={NOTIFICATIONS_ICON}
             title={t("reminders.empty.title")}
             description={t("reminders.empty.subtitle")}
             systemImage="bell"

@@ -19,6 +19,8 @@ import {
 } from "@/utils/animal-document-storage";
 import { formatAbsoluteDate } from "@/utils/format-date";
 
+import DOCUMENT_ICON from "@/assets/images/icons/description.xml";
+
 export default function DocumentPreviewScreen() {
   const theme = useTheme();
   const { t } = useTranslation();
@@ -50,6 +52,7 @@ export default function DocumentPreviewScreen() {
     return (
       <View style={[styles.missing, { backgroundColor: theme.bg }]}>
         <EmptyState
+          icon={DOCUMENT_ICON}
           title={t("documents.preview.missingTitle")}
           description={t("documents.preview.missingDescription")}
           systemImage="doc.text"

@@ -2,11 +2,14 @@ import type { ImageSourcePropType } from "react-native";
 
 import type { SFSymbolName } from "@/constants/theme";
 
-export type EmptyStateProps = {
+// Icons come in pairs: iOS draws the SF Symbol, Android the Material drawable.
+type EmptyStateIcon =
+  | { systemImage: SFSymbolName; icon: ImageSourcePropType }
+  | { systemImage?: undefined; icon?: undefined };
+
+export type EmptyStateProps = EmptyStateIcon & {
   title: string;
   description: string;
-  systemImage?: SFSymbolName;
-  icon?: ImageSourcePropType;
   action?: {
     label: string;
     accessibilityLabel?: string;

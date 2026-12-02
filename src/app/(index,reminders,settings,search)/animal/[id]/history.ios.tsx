@@ -44,6 +44,8 @@ import { useTheme } from "@/hooks/use-theme";
 import { RANGE_PRESETS } from "@/utils/activity-filter";
 import { formatAbsoluteDate } from "@/utils/format-date";
 
+import FILTER_ICON from "@/assets/images/icons/filter-list.xml";
+
 function RangeSummaryRow({
   from,
   to,
@@ -158,6 +160,7 @@ function FilteredEmptyPanel({
         ]}
       >
         <EmptyStateContent
+          icon={FILTER_ICON}
           title={t("timeline.filtered.empty.title")}
           description={t("timeline.filtered.empty.subtitle", { animalName })}
           systemImage="line.3.horizontal.decrease.circle"

@@ -51,6 +51,7 @@ import CHEVRON_RIGHT_ICON from "@/assets/images/icons/chevron-right.xml";
 import DELETE_ICON from "@/assets/images/icons/delete.xml";
 import MODE_EDIT_ICON from "@/assets/images/icons/mode-edit.xml";
 import MORE_VERT_ICON from "@/assets/images/icons/more-vert.xml";
+import DOCUMENT_ICON from "@/assets/images/icons/description.xml";
 
 function documentMeta(document: AnimalDocument): string {
   return [
@@ -236,6 +237,8 @@ export default function AnimalDocumentsScreen() {
           ]}
         >
           <EmptyState
+            systemImage="doc.text"
+            icon={DOCUMENT_ICON}
             title={t("documents.empty.title")}
             description={t("documents.empty.description")}
             action={{
