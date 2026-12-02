@@ -109,16 +109,16 @@ export function stripExtension(name: string): string {
 export function describeDocumentError(
   t: TFunction,
   error: unknown,
-  keys: { tooLarge: string; unsupported: string; unreadable: string },
+  tooLargeKey: string,
 ): string {
   if (error instanceof DocumentTooLargeError)
-    return t(keys.tooLarge, {
+    return t(tooLargeKey, {
       limit: formatFileSize(MAX_DOCUMENT_BYTES),
       size: formatFileSize(error.size),
     });
   return t(
     error instanceof UnsupportedDocumentError
-      ? keys.unsupported
-      : keys.unreadable,
+      ? "documentErrors.unsupported"
+      : "documentErrors.unreadable",
   );
 }

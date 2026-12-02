@@ -86,11 +86,7 @@ export function useDocumentForm({
     const inspected = tryInspectDocumentSource(uri);
     if ("error" in inspected) {
       setFileError(
-        describeDocumentError(t, inspected.error, {
-          tooLarge: "documents.form.tooLarge",
-          unsupported: "documents.form.unsupportedType",
-          unreadable: "documents.form.unreadable",
-        }),
+        describeDocumentError(t, inspected.error, "documents.form.tooLarge"),
       );
       return;
     }
@@ -112,7 +108,7 @@ export function useDocumentForm({
     try {
       await pick();
     } catch {
-      setPickError(t("documents.form.pickError"));
+      setPickError(t("documentErrors.pickError"));
     }
   };
 

@@ -137,11 +137,7 @@ describe("addSheetCopy", () => {
 });
 
 describe("document errors", () => {
-  const keys = {
-    tooLarge: "medicalForm.documentTooLarge",
-    unsupported: "medicalForm.unsupportedDocument",
-    unreadable: "medicalForm.unreadableDocument",
-  };
+  const tooLargeKey = "medicalForm.documentTooLarge";
 
   it("strips only the last extension", () => {
     expect(stripExtension("scan.v2.pdf")).toBe("scan.v2");
@@ -154,17 +150,25 @@ describe("document errors", () => {
       describeDocumentError(
         t,
         new DocumentTooLargeError(11 * 1024 * 1024),
-        keys,
+        tooLargeKey,
       ),
     ).toMatch(/11 MB/);
   });
 
   it("tells an unsupported type apart from a file that can't be read", () => {
     expect(
-      describeDocumentError(t, new UnsupportedDocumentError("type"), keys),
+      describeDocumentError(
+        t,
+        new UnsupportedDocumentError("type"),
+        tooLargeKey,
+      ),
     ).toBe("That file type isn't supported. Choose a PDF, JPG, PNG, or HEIC.");
     expect(
-      describeDocumentError(t, new Error("Document file is unreadable"), keys),
+      describeDocumentError(
+        t,
+        new Error("Document file is unreadable"),
+        tooLargeKey,
+      ),
     ).toBe("That file couldn't be read. Try choosing it again.");
   });
 });

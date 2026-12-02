@@ -82,7 +82,7 @@ export function useMedicalForm({
         multiple: true,
       });
     } catch {
-      setDocumentError(t("medicalForm.pickError"));
+      setDocumentError(t("documentErrors.pickError"));
       return;
     }
     if (result.canceled) return;
@@ -112,11 +112,7 @@ export function useMedicalForm({
     ]);
     if (firstError !== undefined) {
       setDocumentError(
-        describeDocumentError(t, firstError, {
-          tooLarge: "medicalForm.documentTooLarge",
-          unsupported: "medicalForm.unsupportedDocument",
-          unreadable: "medicalForm.unreadableDocument",
-        }),
+        describeDocumentError(t, firstError, "medicalForm.documentTooLarge"),
       );
     }
   };

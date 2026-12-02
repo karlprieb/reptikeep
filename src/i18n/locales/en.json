@@ -247,9 +247,6 @@
       "knownIssueDate": "Known issue date",
       "issueDate": "Issue date",
       "tooLarge": "Documents must be {{limit}} or smaller. This one is {{size}}.",
-      "unsupportedType": "That file type isn't supported. Choose a PDF, JPG, PNG, or HEIC.",
-      "unreadable": "That file couldn't be read. Try choosing it again.",
-      "pickError": "Your files couldn't be opened. Try again.",
       "saveError": "We couldn't save this document. Try again."
     },
     "preview": {
@@ -257,6 +254,11 @@
       "missingTitle": "Document unavailable",
       "missingDescription": "This file could not be found. It may have been removed from this device."
     }
+  },
+  "documentErrors": {
+    "unsupported": "That file type isn't supported. Choose a PDF, JPG, PNG, or HEIC.",
+    "unreadable": "That file couldn't be read. Try choosing it again.",
+    "pickError": "Your files couldn't be opened. Try again."
   },
   "label": {
     "title": "Enclosure label",
@@ -401,9 +403,6 @@
     "removeDocumentMessage": "This removes the document when you save this health record.",
     "removeDocumentConfirm": "Remove",
     "documentTooLarge": "This document is {{size}}. Choose one smaller than {{limit}}.",
-    "unsupportedDocument": "That file type isn't supported. Choose a PDF, JPG, PNG, or HEIC.",
-    "unreadableDocument": "That file couldn't be read. Try choosing it again.",
-    "pickError": "Your files couldn't be opened. Try again.",
     "saveError": "We couldn't save this health record. Try again.",
     "kind": {
       "general": "Medical note",
