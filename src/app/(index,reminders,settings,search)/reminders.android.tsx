@@ -21,18 +21,8 @@ import {
   size,
   weight,
 } from "@expo/ui/jetpack-compose/modifiers";
-import { router } from "expo-router";
-import { useSelector as useValue } from "@legendapp/state/react";
-import { useCallback, useRef, useState } from "react";
-import {
-  Animated,
-  Linking,
-  StyleSheet,
-  useWindowDimensions,
-  View,
-  type NativeScrollEvent,
-  type NativeSyntheticEvent,
-} from "react-native";
+import { useRef, useState } from "react";
+import { Animated, StyleSheet, View } from "react-native";
 import Swipeable, {
   type SwipeableMethods,
 } from "react-native-gesture-handler/ReanimatedSwipeable";
@@ -42,35 +32,17 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { EmptyState } from "@/components/empty-state";
 import { BAR_HEIGHT, MaterialAppBar } from "@/components/material-app-bar";
 import { ThemedText } from "@/components/themed-text";
-import {
-  CategoryColors,
-  Radius,
-  Spacing,
-  StackAboveFontScale,
-  type Theme,
-} from "@/constants/theme";
+import { CategoryColors, Radius, Spacing, type Theme } from "@/constants/theme";
 import { composeTextStyle, SECTION_LABEL } from "@/constants/type-font-compose";
 import { useTheme } from "@/hooks/use-theme";
 import { useReminderPermission } from "@/hooks/use-reminder-permission";
+import { useReminderRow } from "@/hooks/use-reminder-row";
+import { useReminderRowMetrics } from "@/hooks/use-reminder-row-metrics";
 import { useRemindersData, type DueState } from "@/hooks/use-reminders-data";
 import { type ReminderRoutine } from "@/state/care-schedule";
-import {
-  dismissExactAlarmPrompt,
-  exactAlarmPrompt$,
-} from "@/state/exact-alarm-prompt";
-import {
-  requestExactAlarmPermission,
-  requestReminderPermission,
-  rescheduleSoon,
-} from "@/state/notifications";
 import { type CareReminder } from "@/utils/care-reminders";
-import {
-  markRoutineDone,
-  ROUTINE_CATEGORY,
-  routineHref,
-} from "@/utils/reminder-actions";
-import { formatAbsoluteDate } from "@/utils/format-date";
-import { panelRowHeight } from "@/utils/panel-row";
+import { joinA11y } from "@/utils/a11y";
+import { ROUTINE_CATEGORY } from "@/utils/reminder-actions";
 
 import CLOSE_ICON from "@/assets/images/icons/close.xml";
 import CALENDAR_ICON from "@/assets/images/icons/calendar-month.xml";
@@ -86,23 +58,12 @@ const ROUTINE_ICONS: Record<ReminderRoutine, typeof CALENDAR_ICON> = {
   cleaning: SPARKLE_ICON,
 };
 
-const BADGE_SIZE = 28;
-const BADGE_MAX_SCALE = 2;
 const SYMBOL_RATIO = 0.6;
 const CHECKBOX_SYMBOL = 24;
 const CHECKBOX_HIT = 48;
 const SWIPE_ACTION_WIDTH = 96;
-const REMINDERS_PAGE = 60;
-const ROW_BLOCKS: Parameters<typeof panelRowHeight>[0] = [
-  ["body", 1],
-  ["bodyS", 1],
-];
-const STACKED_ROW_BLOCKS: Parameters<typeof panelRowHeight>[0] = [
-  ["body", 2],
-  ["bodyS", 2],
-  ["data", 1],
-  ["bodyS", 2],
-];
+
+type RowMetrics = ReturnType<typeof useReminderRowMetrics>;
 
 function SwipeAction({
   icon,
@@ -150,10 +111,8 @@ type ReminderRowProps = {
   reminder: CareReminder;
   state: DueState;
   theme: Theme;
-  badgeSize: number;
-  stacked: boolean;
+  metrics: RowMetrics;
   divided: boolean;
-  rowHeight: number;
   onStopReminding: () => void;
 };
 
@@ -161,23 +120,18 @@ function ReminderRow({
   reminder,
   state,
   theme,
-  badgeSize,
-  stacked,
+  metrics,
   divided,
-  rowHeight,
   onStopReminding,
 }: ReminderRowProps) {
   const { t } = useTranslation();
   const swipeableRef = useRef<SwipeableMethods>(null);
-  const routine = t(`reminders.routine.${reminder.routine}`);
-  const due = formatAbsoluteDate(reminder.dueOn);
-  const [alreadyDone, setAlreadyDone] = useState(false);
-
-  const openDetail = () => router.push(routineHref(reminder));
+  const row = useReminderRow(reminder, state);
+  const { badgeSize, badgeSymbolSize, stacked, rowHeight } = metrics;
 
   const openEdit = () => {
     swipeableRef.current?.close();
-    router.push(`/animal/${reminder.animalId}/edit`);
+    row.openEdit();
   };
 
   const stopReminding = () => {
@@ -203,7 +157,7 @@ function ReminderRow({
       maxLines={2}
       overflow="ellipsis"
     >
-      {routine}
+      {row.routineLabel}
     </Text>
   );
 
@@ -214,7 +168,7 @@ function ReminderRow({
       maxLines={1}
       overflow="ellipsis"
     >
-      {due}
+      {row.dueText}
     </Text>
   );
 
@@ -279,15 +233,9 @@ function ReminderRow({
               horizontalArrangement={{ spacedBy: Spacing.sm }}
               modifiers={[
                 weight(1),
-                clickable(openDetail),
+                clickable(row.openDetail),
                 semantics({
-                  contentDescription: [
-                    reminder.animalName,
-                    routine,
-                    state.text,
-                    due,
-                    t("a11y.reminders.row.hint"),
-                  ].join(", "),
+                  contentDescription: joinA11y([row.rowLabel, row.rowHint]),
                   role: "button",
                   mergeDescendants: true,
                 }),
@@ -306,7 +254,7 @@ function ReminderRow({
                 <Icon
                   source={ROUTINE_ICONS[reminder.routine]}
                   tint={theme.onPrimary}
-                  size={Math.round(badgeSize * SYMBOL_RATIO)}
+                  size={badgeSymbolSize}
                 />
               </Box>
 
@@ -347,30 +295,21 @@ function ReminderRow({
             </Row>
 
             <IconButton
-              onClick={() => {
-                if (!markRoutineDone(reminder.animalId, reminder.routine)) {
-                  setAlreadyDone(true);
-                }
-              }}
+              onClick={row.markDone}
               colors={{ contentColor: theme.accentInk }}
             >
               <Icon
                 source={RADIO_UNCHECKED_ICON}
                 tint={theme.accentInk}
                 size={CHECKBOX_SYMBOL}
-                contentDescription={[
-                  t(`a11y.reminders.done.${reminder.routine}.label`, {
-                    animalName: reminder.animalName,
-                  }),
-                  t(`a11y.reminders.done.${reminder.routine}.hint`),
-                ].join(", ")}
+                contentDescription={joinA11y([row.doneLabel, row.doneHint])}
               />
             </IconButton>
           </Row>
         </Host>
       </Swipeable>
 
-      {alreadyDone ? (
+      {row.alreadyDone ? (
         <View style={styles.dialogHost} pointerEvents="box-none">
           <Host matchContents seedColor={theme.primary}>
             <AlertDialog
@@ -379,11 +318,11 @@ function ReminderRow({
                 titleContentColor: theme.text,
                 textContentColor: theme.textSecondary,
               }}
-              onDismissRequest={() => setAlreadyDone(false)}
+              onDismissRequest={row.dismissAlreadyDone}
             >
               <AlertDialog.Title>
                 <Text style={SECTION_LABEL} color={theme.text}>
-                  {t("reminders.alreadyDone.title")}
+                  {row.alreadyDoneTitle}
                 </Text>
               </AlertDialog.Title>
               <AlertDialog.Text>
@@ -391,18 +330,16 @@ function ReminderRow({
                   style={composeTextStyle("body")}
                   color={theme.textSecondary}
                 >
-                  {t(`reminders.alreadyDone.${reminder.routine}`, {
-                    animalName: reminder.animalName,
-                  })}
+                  {row.alreadyDoneMessage}
                 </Text>
               </AlertDialog.Text>
               <AlertDialog.ConfirmButton>
                 <TextButton
-                  onClick={() => setAlreadyDone(false)}
+                  onClick={row.dismissAlreadyDone}
                   colors={{ contentColor: theme.accentInk }}
                 >
                   <Text style={composeTextStyle("body")}>
-                    {t("reminders.alreadyDone.dismiss")}
+                    {row.alreadyDoneDismiss}
                   </Text>
                 </TextButton>
               </AlertDialog.ConfirmButton>
@@ -418,9 +355,7 @@ type ReminderPanelProps = {
   items: CareReminder[];
   dueState: (reminder: CareReminder) => DueState;
   theme: Theme;
-  badgeSize: number;
-  checkboxSize: number;
-  stacked: boolean;
+  metrics: RowMetrics;
   onStopReminding: (animalId: string, routine: ReminderRoutine) => void;
 };
 
@@ -428,18 +363,9 @@ function ReminderPanel({
   items,
   dueState,
   theme,
-  badgeSize,
-  checkboxSize,
-  stacked,
+  metrics,
   onStopReminding,
 }: ReminderPanelProps) {
-  const { fontScale } = useWindowDimensions();
-  const rowHeight = panelRowHeight(
-    stacked ? STACKED_ROW_BLOCKS : ROW_BLOCKS,
-    fontScale,
-    Math.max(badgeSize, checkboxSize),
-  );
-
   return (
     <View
       style={[
@@ -453,10 +379,8 @@ function ReminderPanel({
           reminder={reminder}
           state={dueState(reminder)}
           theme={theme}
-          badgeSize={badgeSize}
-          stacked={stacked}
+          metrics={metrics}
           divided={index > 0}
-          rowHeight={rowHeight}
           onStopReminding={() =>
             onStopReminding(reminder.animalId, reminder.routine)
           }
@@ -555,9 +479,7 @@ function PermissionCard({
               modifiers={[
                 fillMaxWidth(),
                 semantics({
-                  contentDescription: [label, hint]
-                    .filter((part): part is string => Boolean(part))
-                    .join(", "),
+                  contentDescription: joinA11y([label, hint]),
                   role: "button",
                   mergeDescendants: true,
                 }),
@@ -577,53 +499,21 @@ function PermissionCard({
 export default function RemindersScreen() {
   const theme = useTheme();
   const { t } = useTranslation();
-  const { fontScale } = useWindowDimensions();
 
-  const [permission, setPermission, exactAlarm, setExactAlarm] =
-    useReminderPermission();
-  const exactAlarmDismissed = useValue(exactAlarmPrompt$.dismissed);
-  const { reminders, dueState, sections, handleStopReminding, clockTime } =
-    useRemindersData();
+  const { notice, exactAlarmNotice } = useReminderPermission();
+  const {
+    reminders,
+    dueState,
+    visibleSections,
+    growNearEnd,
+    handleStopReminding,
+    clockTime,
+  } = useRemindersData();
+  const metrics = useReminderRowMetrics(CHECKBOX_HIT, SYMBOL_RATIO, false);
 
   const [scrollY] = useState(() => new Animated.Value(0));
   const insets = useSafeAreaInsets();
   const appBarHeight = insets.top + BAR_HEIGHT;
-  const [limit, setLimit] = useState(REMINDERS_PAGE);
-
-  type Section = (typeof sections)[number];
-  const { result: visibleSections } = sections.reduce<{
-    remaining: number;
-    result: (Section & { visibleItems: Section["items"] })[];
-  }>(
-    (acc, section) => {
-      const visibleItems = section.items.slice(0, Math.max(0, acc.remaining));
-      return {
-        remaining: acc.remaining - visibleItems.length,
-        result: [...acc.result, { ...section, visibleItems }],
-      };
-    },
-    { remaining: limit, result: [] },
-  );
-
-  const growNearEnd = useCallback(
-    ({ nativeEvent }: NativeSyntheticEvent<NativeScrollEvent>) => {
-      const { contentOffset, layoutMeasurement, contentSize } = nativeEvent;
-      const remaining =
-        contentSize.height - contentOffset.y - layoutMeasurement.height;
-
-      if (remaining < layoutMeasurement.height * 2) {
-        setLimit((current) =>
-          Math.min(current + REMINDERS_PAGE, reminders.length),
-        );
-      }
-    },
-    [reminders.length],
-  );
-
-  const badgeSize = Math.round(
-    BADGE_SIZE * Math.min(fontScale, BADGE_MAX_SCALE),
-  );
-  const stacked = fontScale >= StackAboveFontScale;
 
   return (
     <>
@@ -643,39 +533,20 @@ export default function RemindersScreen() {
           />
         ) : (
           <>
-            {permission && permission !== "granted" ? (
+            {notice.visible ? (
               <PermissionCard
                 icon={NOTIFICATIONS_OFF_ICON}
                 tint={theme.warning}
                 title={t("reminders.permission.title")}
-                body={
-                  permission === "blocked"
-                    ? t("reminders.permission.blocked")
-                    : t("reminders.permission.ask", { time: clockTime })
-                }
-                label={
-                  permission === "blocked"
-                    ? t("reminders.permission.openSettings")
-                    : t("reminders.permission.action")
-                }
-                hint={
-                  permission === "blocked"
-                    ? t("a11y.reminders.openSettings.hint")
-                    : t("a11y.reminders.allow.hint")
-                }
+                body={notice.body}
+                label={notice.label}
+                hint={notice.hint}
                 theme={theme}
-                onPress={() => {
-                  if (permission === "blocked") Linking.openSettings();
-                  else
-                    void requestReminderPermission().then((next) => {
-                      setPermission(next);
-                      if (next === "granted") rescheduleSoon();
-                    });
-                }}
+                onPress={notice.onPress}
               />
             ) : null}
 
-            {exactAlarm === "denied" && !exactAlarmDismissed ? (
+            {exactAlarmNotice.visible ? (
               <PermissionCard
                 icon={CALENDAR_ICON}
                 tint={theme.textSecondary}
@@ -684,14 +555,9 @@ export default function RemindersScreen() {
                 label={t("reminders.exactAlarm.action")}
                 hint={t("a11y.reminders.exactAlarm.hint")}
                 theme={theme}
-                onPress={() => {
-                  void requestExactAlarmPermission().then((next) => {
-                    setExactAlarm(next);
-                    if (next === "granted") rescheduleSoon();
-                  });
-                }}
+                onPress={exactAlarmNotice.onPress}
                 dismissLabel={t("reminders.exactAlarm.dismiss")}
-                onDismiss={dismissExactAlarmPrompt}
+                onDismiss={exactAlarmNotice.onDismiss}
               />
             ) : null}
 
@@ -710,9 +576,7 @@ export default function RemindersScreen() {
                   items={section.visibleItems}
                   dueState={dueState}
                   theme={theme}
-                  badgeSize={badgeSize}
-                  checkboxSize={CHECKBOX_HIT}
-                  stacked={stacked}
+                  metrics={metrics}
                   onStopReminding={handleStopReminding}
                 />
               </View>

@@ -68,7 +68,7 @@ export default function SettingsScreen() {
   const water = useCareScheduleEditor("water");
   const cleaning = useCareScheduleEditor("cleaning");
   const reminderTime = useValue(reminders$);
-  const [, , exactAlarm, setExactAlarm] = useReminderPermission();
+  const { exactAlarm, setExactAlarm } = useReminderPermission();
 
   const [scrollY] = useState(() => new Animated.Value(0));
   const insets = useSafeAreaInsets();

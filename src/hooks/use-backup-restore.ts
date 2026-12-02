@@ -6,6 +6,7 @@ import { AccessibilityInfo } from "react-native";
 import { useTranslation } from "react-i18next";
 
 import { animals$ } from "@/state/animal";
+import { resetAppData } from "@/state/reset";
 import {
   cleanupBackupArchive,
   createBackup,
@@ -17,6 +18,8 @@ import {
 
 type Progress = "export" | "inspect" | "restore";
 
+export type PendingRestore = { file: File; summary: string };
+
 const activityTables = [
   "feedings",
   "weights",
@@ -25,12 +28,6 @@ const activityTables = [
   "habitats",
   "medical",
 ] as const;
-
-const PROGRESS_COPY: Record<Progress, string> = {
-  export: "exporting",
-  inspect: "inspecting",
-  restore: "restoring",
-};
 
 function withDocuments(
   sentence: string,
@@ -66,12 +63,38 @@ export function useBackupRestore() {
   const [progress, setProgress] = useState<Progress>();
   const [success, setSuccess] = useState<RestoredBackup>();
   const [error, setError] = useState<string>();
+  const [pendingRestore, setPendingRestore] = useState<PendingRestore>();
+  const [advancedOpen, setAdvancedOpen] = useState(false);
+  const [resetPresented, setResetPresented] = useState(false);
 
   const selectedIds = new Set(animalIds);
   const selectedAnimals = animals.filter((animal) =>
     selectedIds.has(animal.id),
   );
   const customSelection = selectedAnimals.length > 0 || includePreferences;
+  const exportDisabled = busy || (!exportAll && !customSelection);
+
+  const toggleAnimal = (id: string, on: boolean) =>
+    setAnimalIds((current) =>
+      on
+        ? [...new Set([...current, id])]
+        : current.filter((value) => value !== id),
+    );
+
+  const progressCopy = {
+    export: {
+      title: t("backup.exportingTitle"),
+      message: t("backup.exportingMessage"),
+    },
+    inspect: {
+      title: t("backup.inspectingTitle"),
+      message: t("backup.inspectingMessage"),
+    },
+    restore: {
+      title: t("backup.restoringTitle"),
+      message: t("backup.restoringMessage"),
+    },
+  }[progress ?? "restore"];
 
   const animalSelectionLabel = (() => {
     if (selectedAnimals.length === 0) return t("backup.animalsNone");
@@ -131,9 +154,7 @@ export function useBackupRestore() {
     setBusy(false);
   };
 
-  const chooseBackup = async (
-    onInspected: (file: File, message: string) => void,
-  ) => {
+  const chooseBackup = async () => {
     setError(undefined);
     setSuccess(undefined);
     try {
@@ -149,14 +170,14 @@ export function useBackupRestore() {
         AccessibilityInfo.announceForAccessibility(t("backup.inspectingTitle"));
         const summary = summarizeBackup(await parseBackup(file));
         setProgress(undefined);
-        onInspected(
+        setPendingRestore({
           file,
-          withDocuments(
+          summary: withDocuments(
             t("backup.restoreMessage", { ...summary, count: summary.animals }),
             t("backup.documentsIncluded", { count: summary.documents }),
             summary.documents,
           ),
-        );
+        });
       }
     } catch {
       setError(t("backup.error"));
@@ -165,24 +186,50 @@ export function useBackupRestore() {
     setBusy(false);
   };
 
+  const confirmPendingRestore = () => {
+    if (!pendingRestore) return;
+    setPendingRestore(undefined);
+    void confirmRestore(pendingRestore.file);
+  };
+
+  const cancelPendingRestore = () => setPendingRestore(undefined);
+
+  const confirmReset = () => {
+    resetAppData();
+    setResetPresented(false);
+  };
+
   return {
     animals,
     exportAll,
     setExportAll,
     animalIds,
-    setAnimalIds,
     includePreferences,
     setIncludePreferences,
     busy,
     progress,
     success,
     error,
-    customSelection,
+    toggleAnimal,
     animalSelectionLabel,
     successMessage,
     exportBackup,
-    confirmRestore,
+    exportDisabled,
+    exportLabel: busy ? t("backup.working") : t("backup.export"),
+    restoreLabel: busy ? t("backup.restoring") : t("backup.restore"),
     chooseBackup,
-    copy: progress ? PROGRESS_COPY[progress] : PROGRESS_COPY.restore,
+    progressTitle: progressCopy.title,
+    progressMessage: progressCopy.message,
+    pendingRestore,
+    confirmPendingRestore,
+    cancelPendingRestore,
+    advancedOpen,
+    advancedLabel: advancedOpen
+      ? t("backup.hideAdvanced")
+      : t("backup.advanced"),
+    toggleAdvanced: () => setAdvancedOpen((value) => !value),
+    resetPresented,
+    setResetPresented,
+    confirmReset,
   };
 }

@@ -121,6 +121,18 @@ export function careReminders(
   );
 }
 
+export function limitSections<S extends { items: unknown[] }>(
+  sections: S[],
+  limit: number,
+): (S & { visibleItems: S["items"] })[] {
+  let remaining = limit;
+  return sections.flatMap((section) => {
+    const visibleItems = section.items.slice(0, Math.max(0, remaining));
+    remaining -= visibleItems.length;
+    return visibleItems.length > 0 ? [{ ...section, visibleItems }] : [];
+  });
+}
+
 export function reminderDigest(
   reminders: CareReminder[],
   today: Date,
