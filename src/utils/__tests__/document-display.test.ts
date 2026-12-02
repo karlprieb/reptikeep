@@ -3,6 +3,7 @@ import type { AnimalDocument } from "@/state/document";
 import {
   documentA11yLabel,
   documentMeta,
+  documentEditHref,
   documentPreviewHref,
 } from "@/utils/document-display";
 import { formatAbsoluteDate } from "@/utils/format-date";
@@ -47,6 +48,14 @@ describe("documentPreviewHref", () => {
   it("routes to the preview for the document", () => {
     expect(documentPreviewHref("animal-1", "doc-1")).toBe(
       "/animal/animal-1/document-preview?documentId=doc-1",
+    );
+  });
+});
+
+describe("documentEditHref", () => {
+  it("routes to the edit form for the document", () => {
+    expect(documentEditHref("animal-1", "doc-1")).toBe(
+      "/animal/animal-1/document?documentId=doc-1",
     );
   });
 });

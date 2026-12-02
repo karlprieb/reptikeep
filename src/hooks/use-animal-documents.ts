@@ -11,7 +11,10 @@ import {
   removeDocument,
   type AnimalDocument,
 } from "@/state/document";
-import { documentPreviewHref } from "@/utils/document-display";
+import {
+  documentEditHref,
+  documentPreviewHref,
+} from "@/utils/document-display";
 
 export function useAnimalDocuments() {
   const { t } = useTranslation();
@@ -26,7 +29,6 @@ export function useAnimalDocuments() {
   })).filter((section) => section.items.length > 0);
 
   return {
-    id,
     animal,
     sections,
     isEmpty: animalDocuments.length === 0,
@@ -34,9 +36,7 @@ export function useAnimalDocuments() {
     openPreview: (document: AnimalDocument) =>
       router.push(documentPreviewHref(document.animalId, document.id)),
     openEdit: (document: AnimalDocument) =>
-      router.push(
-        `/animal/${document.animalId}/document?documentId=${document.id}`,
-      ),
+      router.push(documentEditHref(document.animalId, document.id)),
     confirmDelete: (document: AnimalDocument) =>
       Alert.alert(
         t("documents.deleteTitle", { title: document.title }),

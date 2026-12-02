@@ -16,7 +16,6 @@ export function useRouteDocument() {
   return {
     animal,
     document,
-    documentId,
     missing: Boolean(documentId) && !document,
   };
 }

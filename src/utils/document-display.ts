@@ -30,3 +30,7 @@ export function documentA11yLabel(
 export function documentPreviewHref(animalId: string, documentId: string) {
   return `/animal/${animalId}/document-preview?documentId=${documentId}` as const;
 }
+
+export function documentEditHref(animalId: string, documentId: string) {
+  return `/animal/${animalId}/document?documentId=${documentId}` as const;
+}

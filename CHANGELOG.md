@@ -54,7 +54,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   history and a missing reptile now show their icon. TalkBack reads "Back" on
   the history and documents screens, names each document with its kind and
   size, reads "More actions" for a document's menu and "Print" for the label's
-  print button.
+  print button. The top bar icons on a reptile's profile and its documents now
+  grow with the system font size, like the rest of the app.
 
 ## [1.1.0] - 2026-11-17
 
