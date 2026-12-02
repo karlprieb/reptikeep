@@ -125,8 +125,13 @@ jest.mock("expo-file-system", () => {
       };
     }
 
-    write(bytes: Uint8Array) {
+    writeSync(bytes: Uint8Array) {
       mockFiles.set(this.uri, { bytes, size: bytes.byteLength });
+    }
+
+    // Matches SDK 58: write resolves later, so an unawaited write races what follows.
+    write(bytes: Uint8Array) {
+      return Promise.resolve().then(() => this.writeSync(bytes));
     }
 
     delete() {

@@ -1074,7 +1074,7 @@ export async function createBackup(selection?: BackupSelection): Promise<File> {
   const archive = new File(directory, backupName());
 
   try {
-    archive.write(
+    archive.writeSync(
       zipSync(
         Object.fromEntries(
           Object.entries(contents).map(([path, bytes]) => [
@@ -1201,7 +1201,7 @@ export async function restoreBackup(file: File): Promise<RestoredBackup> {
 
     for (const [id, bytes] of Object.entries(photos)) {
       const staged = new File(staging, `${id}.webp`);
-      staged.write(bytes);
+      staged.writeSync(bytes);
       const destination = new File(managedAnimalPhotoUri(id));
       destination.parentDirectory.create({
         idempotent: true,
@@ -1328,7 +1328,7 @@ export async function restoreBackup(file: File): Promise<RestoredBackup> {
         idempotent: true,
         intermediates: true,
       });
-      destination.write(photo.bytes);
+      destination.writeSync(photo.bytes);
       bumpAnimalPhotoRevision(destination.uri);
     }
 

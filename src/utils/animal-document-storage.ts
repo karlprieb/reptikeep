@@ -170,7 +170,7 @@ export function writeAnimalDocument(
     directory,
     `${getSafeDocumentId(documentId)}.${extension}`,
   );
-  destination.write(bytes);
+  destination.writeSync(bytes);
 
   return destination.uri;
 }

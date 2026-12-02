@@ -81,9 +81,14 @@ jest.mock("expo-file-system", () => {
       return bytes;
     }
 
-    write(bytes: Uint8Array) {
+    writeSync(bytes: Uint8Array) {
       mockDirectories.add(this.uri.slice(0, this.uri.lastIndexOf("/")));
       mockFiles.set(this.uri, bytes);
+    }
+
+    // Matches SDK 58: write resolves later, so an unawaited write races what follows.
+    write(bytes: Uint8Array) {
+      return Promise.resolve().then(() => this.writeSync(bytes));
     }
 
     async copy(destination: MockFile) {
@@ -177,7 +182,7 @@ function writeArchive(
   contents: Record<string, Uint8Array | [Uint8Array, { level: 0 }]>,
 ): File {
   const archive = new File("file:///cache/handmade/backup.zip");
-  archive.write(zipSync(contents, { level: 0 }));
+  archive.writeSync(zipSync(contents, { level: 0 }));
   return archive;
 }
 

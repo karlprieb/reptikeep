@@ -39,6 +39,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Changing the app language now updates the dates in a reptile's recent
   activity right away. Before, records already on screen could keep showing
   dates in the previous language.
+- On Android, restoring a backup no longer fails at random with "Could not
+  restore this backup" when your reptiles already have photos. Exporting a
+  backup and saving a document now also wait until the file is fully written.
 - On Android, Back no longer leaves the backup screen while a backup or
   restore is still running.
 
