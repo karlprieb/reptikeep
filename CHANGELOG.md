@@ -41,6 +41,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   dates in the previous language.
 - On Android, Back no longer leaves the backup screen while a backup or
   restore is still running.
+- The reptile form on iPhone now says when the name is missing, and on
+  Android editing a reptile uses edit wording and TalkBack tells the reminder
+  switches apart.
 - When a document can't be read, or the file picker or camera fails to open,
   the health and document forms now say so. Before, an unreadable file was
   reported as an unsupported type and a failed picker showed nothing.

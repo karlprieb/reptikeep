@@ -46,30 +46,28 @@ import {
 import { useTranslation } from "react-i18next";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import {
-  describeSchedule,
-  SCHEDULE_INHERIT,
-  type ScheduleSelection,
-} from "@/utils/schedule";
+import type { ScheduleSelection } from "@/utils/schedule";
 import { MenuField, SwitchRow } from "@/components/form-sheet";
+import type {
+  CareRoutineSectionProps,
+  DefaultField,
+  ReptileFormSheetProps,
+  SpeciesSuggestion,
+} from "@/components/reptile-form-sheet.types";
 import {
-  FROZEN_TAGS,
   useReptileForm,
   type ReptileFormController,
-} from "@/components/use-reptile-form";
+} from "@/hooks/use-reptile-form";
+import { fromDefaultOption } from "@/utils/form-sheet-shared";
+import { scheduleOptionRows } from "@/utils/schedule";
 import { Radius, Spacing, StackAboveFontScale } from "@/constants/theme";
 import { composeTextStyle } from "@/constants/type-font-compose";
 import { useColorScheme, useTheme } from "@/hooks/use-theme";
-import { SCHEDULE_FREQUENCIES } from "@/state/care-schedule";
-import { FEEDING_MEASURES } from "@/state/logging-defaults";
-import { DEFECATION_TYPES } from "@/state/defecation";
-import { WEIGHT_UNITS } from "@/utils/weight-unit";
 import {
   formatAbsoluteDate,
   fromUtcMidnight,
   toCalendarDate,
 } from "@/utils/format-date";
-import type { Animal } from "@/state/animal";
 import type { ReptileSpecies } from "@/constants/reptile-species";
 
 import CALENDAR_ICON from "@/assets/images/icons/calendar-month.xml";
@@ -110,10 +108,6 @@ const DATA_STYLE = {
   fontWeight: "700",
 } as const;
 
-type ReptileFormSheetProps = {
-  animal?: Animal;
-};
-
 type SectionProps = {
   form: ReptileFormController;
   theme: FormTheme;
@@ -125,78 +119,62 @@ function IdentitySection({ form, theme, iconSize }: SectionProps) {
   const nameText = useNativeState(form.name);
   const commonNameText = useNativeState(form.commonName);
   const scientificNameText = useNativeState(form.scientificName);
-  const [nameDirty, setNameDirty] = useState(false);
-  const nameInvalid = nameDirty && form.name.trim().length === 0;
-
-  const applySpecies = (species: ReptileSpecies) => {
-    form.handleSelectSpecies(species);
-    commonNameText.set(species.commonNames[form.language]);
-    scientificNameText.set(species.scientificName);
-  };
+  useEffect(() => {
+    nameText.set(form.name);
+  }, [form.name, nameText]);
+  useEffect(() => {
+    commonNameText.set(form.commonName);
+  }, [form.commonName, commonNameText]);
+  useEffect(() => {
+    scientificNameText.set(form.scientificName);
+  }, [form.scientificName, scientificNameText]);
 
   return (
     <Section>
       <OutlinedTextField
         value={nameText}
-        onValueChange={(value) => {
-          setNameDirty(true);
-          form.setName(value);
-        }}
+        onValueChange={form.handleNameChange}
         colors={fieldColors(theme)}
         keyboardOptions={{ capitalization: "words" }}
-        isError={nameInvalid}
+        isError={Boolean(form.nameError)}
         singleLine
         modifiers={[fillMaxWidth()]}
       >
         <OutlinedTextField.Label>
           <Text>{t("reptileForm.name")}</Text>
         </OutlinedTextField.Label>
-        {nameInvalid ? (
+        {form.nameError ? (
           <OutlinedTextField.SupportingText>
-            <Text>{t("reptileForm.nameRequired")}</Text>
+            <Text>{form.nameError}</Text>
           </OutlinedTextField.SupportingText>
         ) : null}
       </OutlinedTextField>
 
       <SuggestionField
         value={commonNameText}
-        onValueChange={(value) => {
-          form.setCommonName(value);
-          form.setCommonSuggestionsDismissed(false);
-        }}
+        onValueChange={form.handleCommonNameChange}
         label={t("reptileForm.commonName")}
         theme={theme}
-        suggestions={form.commonSuggestions}
-        headlineFor={(species) => species.commonNames[form.language]}
-        supportingFor={(species) => species.scientificName}
-        onSelect={applySpecies}
+        suggestions={form.suggestions.common}
+        onSelect={form.handleSelectSpecies}
       />
 
       <SuggestionField
         value={scientificNameText}
-        onValueChange={(value) => {
-          form.setScientificName(value);
-          form.setScientificSuggestionsDismissed(false);
-        }}
+        onValueChange={form.handleScientificNameChange}
         label={t("reptileForm.scientificName")}
         theme={theme}
-        suggestions={form.scientificSuggestions}
-        headlineFor={(species) => species.scientificName}
-        supportingFor={(species) => species.commonNames[form.language]}
-        onSelect={applySpecies}
+        suggestions={form.suggestions.scientific}
+        onSelect={form.handleSelectSpecies}
       />
 
       <MenuField
         label={t("reptileForm.sex")}
-        value={form.sexLabels[form.sex]}
+        value={form.sexLabel}
         theme={theme}
         iconSize={iconSize}
-        items={form.SEX_VALUES.map((value) => ({
-          value,
-          label: form.sexLabels[value],
-          selected: value === form.sex,
-        }))}
-        onSelect={(value) => form.setSex(value as Animal["sex"])}
+        items={form.sexOptions}
+        onSelect={form.handleSexChange}
       />
 
       <SwitchRow
@@ -213,22 +191,19 @@ function IdentitySection({ form, theme, iconSize }: SectionProps) {
           onSelect={form.setBirthDate}
           theme={theme}
           iconSize={iconSize}
-          confirmLabel={t("newReptile.save")}
-          dismissLabel={t("newReptile.cancel")}
+          confirmLabel={form.saveLabel}
+          dismissLabel={form.cancelLabel}
         />
       ) : null}
 
       <DateField
         label={t("reptileForm.acquired")}
         date={form.acquiredDate}
-        onSelect={(value) => {
-          form.setAcquiredDate(value);
-          form.setKnowsAcquired(true);
-        }}
+        onSelect={form.handleAcquiredDateChange}
         theme={theme}
         iconSize={iconSize}
-        confirmLabel={t("newReptile.save")}
-        dismissLabel={t("newReptile.cancel")}
+        confirmLabel={form.saveLabel}
+        dismissLabel={form.cancelLabel}
       />
     </Section>
   );
@@ -240,9 +215,7 @@ function FeedingSection({ form, theme, iconSize }: SectionProps) {
   return (
     <Section
       title={t("feedingSchedule.section")}
-      footer={
-        form.feedingValid ? form.feedingFooter : t("schedule.invalidDays")
-      }
+      footer={form.feedingFooter}
       footerColor={form.feedingValid ? undefined : theme.danger}
     >
       <SwitchRow
@@ -262,12 +235,12 @@ function FeedingSection({ form, theme, iconSize }: SectionProps) {
             valid={form.feedingValid}
             theme={theme}
             iconSize={iconSize}
-            showInherit={false}
             hint={t("a11y.feedingSchedule.frequency.hint")}
             daysHint={t("a11y.feedingSchedule.customDays.hint")}
           />
           <SwitchRow
             label={t("reminders.enabled")}
+            accessibilityLabel={form.feedingReminderA11yLabel}
             checked={form.feedingReminder}
             onCheckedChange={form.handleFeedingReminder}
             theme={theme}
@@ -279,27 +252,14 @@ function FeedingSection({ form, theme, iconSize }: SectionProps) {
   );
 }
 
-type CareRoutineSectionProps = {
-  routine: "water" | "cleaning";
-  theme: FormTheme;
-  iconSize: number;
-  collectionSchedule: Parameters<typeof describeSchedule>[0];
-  selection: ReptileFormController["waterSelection"];
-  onSelectionChange: ReptileFormController["setWaterSelection"];
-  days: string;
-  onDaysChange: (days: string) => void;
-  valid: boolean;
-  footer: string;
-  scheduled: boolean;
-  reminder: boolean;
-  onReminderChange: (on: boolean) => void;
-};
-
 function CareRoutineSection({
-  routine,
   theme,
   iconSize,
-  collectionSchedule,
+  title,
+  hint,
+  daysHint,
+  inheritedLabel,
+  offLabel,
   selection,
   onSelectionChange,
   days,
@@ -309,13 +269,13 @@ function CareRoutineSection({
   scheduled,
   reminder,
   onReminderChange,
-}: CareRoutineSectionProps) {
-  const { t } = useTranslation();
-  const scheduleKey = `${routine}Schedule` as const;
-
+  reminderLabel,
+  reminderA11yLabel,
+  reminderHint,
+}: CareRoutineSectionProps & { theme: FormTheme; iconSize: number }) {
   return (
     <Section
-      title={t(`${scheduleKey}.section`)}
+      title={title}
       footer={footer}
       footerColor={valid ? undefined : theme.danger}
     >
@@ -327,173 +287,68 @@ function CareRoutineSection({
         valid={valid}
         theme={theme}
         iconSize={iconSize}
-        showInherit
-        inheritedLabel={t("defaults.followGlobal", {
-          value: describeSchedule(collectionSchedule, t),
-        })}
-        hint={t(`a11y.${scheduleKey}.frequency.hint`)}
-        daysHint={t(`a11y.${scheduleKey}.customDays.hint`)}
+        inheritedLabel={inheritedLabel}
+        offLabel={offLabel}
+        hint={hint}
+        daysHint={daysHint}
       />
       {scheduled ? (
         <SwitchRow
-          label={t("reminders.enabled")}
+          label={reminderLabel}
+          accessibilityLabel={reminderA11yLabel}
           checked={reminder}
           onCheckedChange={onReminderChange}
           theme={theme}
-          hint={t(`a11y.reminders.${routine}.hint`)}
+          hint={reminderHint}
         />
       ) : null}
     </Section>
   );
 }
 
-type DefaultMenuFieldProps<T extends string> = {
-  label: string;
-  hint: string;
-  options: readonly T[];
-  describe: (value: T) => string;
-  inherited: T | undefined;
-  value: T | undefined;
-  onChange: (value: T | undefined) => void;
-  theme: FormTheme;
-  iconSize: number;
-};
-
 function DefaultMenuField<T extends string>({
-  label,
-  hint,
-  options,
-  describe,
-  inherited,
-  value,
-  onChange,
+  field,
   theme,
   iconSize,
-}: DefaultMenuFieldProps<T>) {
-  const { t } = useTranslation();
-  const followGlobal = t("defaults.followGlobal", {
-    value: describe(inherited as T),
-  });
-  const followItem: { value: ""; label: string; selected: boolean }[] =
-    inherited === undefined
-      ? []
-      : [
-          {
-            value: "" as const,
-            label: followGlobal,
-            selected: value === undefined,
-          },
-        ];
-
+}: {
+  field: DefaultField<T>;
+  theme: FormTheme;
+  iconSize: number;
+}) {
   return (
     <MenuField
-      label={label}
-      hint={hint}
-      value={value === undefined ? followGlobal : describe(value)}
+      label={field.label}
+      hint={field.hint}
+      value={field.summary}
       theme={theme}
       iconSize={iconSize}
-      items={[
-        ...followItem,
-        ...options.map((option) => ({
-          value: option as T | "",
-          label: describe(option),
-          selected: value === option,
-        })),
-      ]}
-      onSelect={(selected) =>
-        onChange(selected === "" ? undefined : (selected as T))
-      }
+      items={field.rows}
+      onSelect={(selected) => field.onChange(fromDefaultOption<T>(selected))}
     />
   );
 }
 
 function DefaultsSection({ form, theme, iconSize }: SectionProps) {
   const { t } = useTranslation();
-  const { animal, defaults, globalDefaults, setDefaults } = form;
+  const { mealMeasure, frozen, weightUnit, poopType } = form.defaultFields;
   const common = { theme, iconSize };
-  const tagOf = (frozen: boolean | undefined) =>
-    frozen === undefined ? undefined : form.frozenTag(frozen);
 
   return (
-    <Section
-      title={t("defaults.section")}
-      footer={
-        animal
-          ? t("defaults.animalFooter", { animalName: animal.name })
-          : t("defaults.animalFooterNew")
-      }
-    >
-      <DefaultMenuField
-        {...common}
-        label={t("defaults.mealMeasure")}
-        hint={t("a11y.defaults.mealMeasure.hint")}
-        options={FEEDING_MEASURES}
-        describe={(value) => t(`feedingForm.measure.${value}`)}
-        inherited={globalDefaults.mealMeasure}
-        value={defaults.mealMeasure}
-        onChange={(mealMeasure) =>
-          setDefaults((current) => ({ ...current, mealMeasure }))
-        }
-      />
-      <DefaultMenuField
-        {...common}
-        label={t("defaults.frozen")}
-        hint={t("a11y.defaults.frozen.hint")}
-        options={FROZEN_TAGS}
-        describe={(tag) => frozenLabel(tag === "true", t)}
-        inherited={tagOf(globalDefaults.frozen)}
-        value={tagOf(defaults.frozen)}
-        onChange={(tag) =>
-          setDefaults((current) => ({
-            ...current,
-            frozen: tag === undefined ? undefined : tag === "true",
-          }))
-        }
-      />
-      <DefaultMenuField
-        {...common}
-        label={t("defaults.weightUnit")}
-        hint={t("a11y.defaults.weightUnit.hint")}
-        options={WEIGHT_UNITS}
-        describe={(value) => t(`feedingForm.units.${value}`)}
-        inherited={globalDefaults.weightUnit}
-        value={defaults.weightUnit}
-        onChange={(weightUnit) =>
-          setDefaults((current) => ({ ...current, weightUnit }))
-        }
-      />
-      <DefaultMenuField
-        {...common}
-        label={t("defaults.poopType")}
-        hint={t("a11y.defaults.poopType.hint")}
-        options={DEFECATION_TYPES}
-        describe={(value) => t(`timeline.poop.${value}`)}
-        inherited={globalDefaults.poopType}
-        value={defaults.poopType}
-        onChange={(poopType) =>
-          setDefaults((current) => ({ ...current, poopType }))
-        }
-      />
+    <Section title={t("defaults.section")} footer={form.defaultsFooter}>
+      <DefaultMenuField {...common} field={mealMeasure} />
+      <DefaultMenuField {...common} field={frozen} />
+      <DefaultMenuField {...common} field={weightUnit} />
+      <DefaultMenuField {...common} field={poopType} />
     </Section>
   );
 }
 
 type TopBarProps = SectionProps & {
-  animal?: Animal;
   topInset: number;
   lifted: Animated.AnimatedInterpolation<number>;
 };
 
-function TopBar({
-  form,
-  theme,
-  iconSize,
-  animal,
-  topInset,
-  lifted,
-}: TopBarProps) {
-  const { t } = useTranslation();
-
+function TopBar({ form, theme, iconSize, topInset, lifted }: TopBarProps) {
   return (
     <View
       style={[styles.topBar, { paddingTop: topInset }]}
@@ -533,9 +388,7 @@ function TopBar({
               source={CLOSE_ICON}
               tint={theme.textSecondary}
               size={iconSize}
-              contentDescription={
-                animal ? t("editReptile.cancel") : t("newReptile.cancel")
-              }
+              contentDescription={form.cancelLabel}
             />
           </IconButton>
 
@@ -546,7 +399,7 @@ function TopBar({
             overflow="ellipsis"
             modifiers={[weight(1)]}
           >
-            {animal ? t("editReptile.title") : t("newReptile.title")}
+            {form.title}
           </Text>
 
           <Button
@@ -559,7 +412,7 @@ function TopBar({
               disabledContentColor: theme.textMuted,
             }}
           >
-            <Text style={LABEL_LARGE}>{t("newReptile.save")}</Text>
+            <Text style={LABEL_LARGE}>{form.saveLabel}</Text>
           </Button>
         </Row>
       </Host>
@@ -666,46 +519,14 @@ export function ReptileFormSheet({ animal }: ReptileFormSheetProps) {
             />
             <IdentitySection form={form} {...common} />
             <FeedingSection form={form} {...common} />
-            <CareRoutineSection
-              {...common}
-              routine="water"
-              collectionSchedule={form.collectionWater}
-              selection={form.waterSelection}
-              onSelectionChange={form.setWaterSelection}
-              days={form.waterDays}
-              onDaysChange={form.setWaterDays}
-              valid={form.waterValid}
-              footer={form.waterFooter}
-              scheduled={form.waterScheduled}
-              reminder={form.waterReminder}
-              onReminderChange={form.handleWaterReminder}
-            />
-            <CareRoutineSection
-              {...common}
-              routine="cleaning"
-              collectionSchedule={form.collectionCleaning}
-              selection={form.cleaningSelection}
-              onSelectionChange={form.setCleaningSelection}
-              days={form.cleaningDays}
-              onDaysChange={form.setCleaningDays}
-              valid={form.cleaningValid}
-              footer={form.cleaningFooter}
-              scheduled={form.cleaningScheduled}
-              reminder={form.cleaningReminder}
-              onReminderChange={form.handleCleaningReminder}
-            />
+            <CareRoutineSection {...form.routines.water} {...common} />
+            <CareRoutineSection {...form.routines.cleaning} {...common} />
             <DefaultsSection form={form} {...common} />
           </Column>
         </Host>
       </Animated.ScrollView>
 
-      <TopBar
-        form={form}
-        {...common}
-        animal={animal}
-        topInset={insets.top}
-        lifted={lifted}
-      />
+      <TopBar form={form} {...common} topInset={insets.top} lifted={lifted} />
 
       <SaveErrorSnackbar
         message={form.saveError}
@@ -714,13 +535,6 @@ export function ReptileFormSheet({ animal }: ReptileFormSheetProps) {
       />
     </KeyboardAvoidingView>
   );
-}
-
-function frozenLabel(
-  frozen: boolean,
-  t: ReturnType<typeof useTranslation>["t"],
-) {
-  return t(frozen ? "defaults.frozenYes" : "defaults.frozenNo");
 }
 
 type FormTheme = ReturnType<typeof useTheme>;
@@ -944,17 +758,13 @@ function SuggestionField({
   label,
   theme,
   suggestions,
-  headlineFor,
-  supportingFor,
   onSelect,
 }: {
   value: ReturnType<typeof useNativeState<string>>;
   onValueChange: (value: string) => void;
   label: string;
   theme: FormTheme;
-  suggestions: ReptileSpecies[];
-  headlineFor: (species: ReptileSpecies) => string;
-  supportingFor: (species: ReptileSpecies) => string;
+  suggestions: SpeciesSuggestion[];
   onSelect: (species: ReptileSpecies) => void;
 }) {
   return (
@@ -986,7 +796,7 @@ function SuggestionField({
             background(theme.surface),
           ]}
         >
-          {suggestions.map((species) => (
+          {suggestions.map(({ species, primary, secondary }) => (
             <Box
               key={species.scientificName}
               modifiers={[fillMaxWidth(), clickable(() => onSelect(species))]}
@@ -1001,7 +811,7 @@ function SuggestionField({
               >
                 <ListItem.HeadlineContent>
                   <Text style={composeTextStyle("body")} color={theme.text}>
-                    {headlineFor(species)}
+                    {primary}
                   </Text>
                 </ListItem.HeadlineContent>
                 <ListItem.SupportingContent>
@@ -1009,7 +819,7 @@ function SuggestionField({
                     style={composeTextStyle("bodyS")}
                     color={theme.textSecondary}
                   >
-                    {supportingFor(species)}
+                    {secondary}
                   </Text>
                 </ListItem.SupportingContent>
               </ListItem>
@@ -1029,8 +839,8 @@ function ScheduleFields({
   valid,
   theme,
   iconSize,
-  showInherit,
   inheritedLabel,
+  offLabel,
   hint,
   daysHint,
 }: {
@@ -1041,31 +851,15 @@ function ScheduleFields({
   valid: boolean;
   theme: FormTheme;
   iconSize: number;
-  showInherit?: boolean;
   inheritedLabel?: string;
+  offLabel?: string;
   hint?: string;
   daysHint?: string;
 }) {
   const { t } = useTranslation();
   const customDaysState = useNativeState(customDays);
 
-  const rows: { value: ScheduleSelection; label: string }[] = [
-    ...(showInherit && inheritedLabel
-      ? [
-          {
-            value: SCHEDULE_INHERIT as ScheduleSelection,
-            label: inheritedLabel,
-          },
-        ]
-      : []),
-    ...(showInherit
-      ? [{ value: "off" as const, label: t("schedule.off") }]
-      : []),
-    ...SCHEDULE_FREQUENCIES.map((value) => ({
-      value: value as ScheduleSelection,
-      label: t(`schedule.frequency.${value}`),
-    })),
-  ];
+  const rows = scheduleOptionRows(t, selection, { inheritedLabel, offLabel });
 
   return (
     <Column
@@ -1075,14 +869,10 @@ function ScheduleFields({
     >
       <MenuField
         label={t("schedule.frequency.label")}
-        value={rows.find((row) => row.value === selection)?.label ?? ""}
+        value={rows.find((row) => row.selected)?.label ?? ""}
         theme={theme}
         iconSize={iconSize}
-        items={rows.map((row) => ({
-          value: row.value,
-          label: row.label,
-          selected: row.value === selection,
-        }))}
+        items={rows}
         onSelect={onSelectionChange}
         hint={hint}
       />
