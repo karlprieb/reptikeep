@@ -58,6 +58,7 @@ export function useDocumentForm({
   );
   const [pickedFile, setPickedFile] = useState<PickedFile>();
   const [fileError, setFileError] = useState<string>();
+  const [pickError, setPickError] = useState<string>();
   const [isSaving, setIsSaving] = useState(false);
   const [saveError, setSaveError] = useState<string>();
   const savingRef = useRef(false);
@@ -81,6 +82,7 @@ export function useDocumentForm({
 
   const handlePicked = (uri: string, name?: string) => {
     setFileError(undefined);
+    setPickError(undefined);
     const inspected = tryInspectDocumentSource(uri);
     if ("error" in inspected) {
       setFileError(
@@ -104,11 +106,13 @@ export function useDocumentForm({
     }
   };
 
+  // A picker that fails to open says so but must not invalidate a file the form already holds.
   const pickSafely = (pick: () => Promise<void>) => async () => {
+    setPickError(undefined);
     try {
       await pick();
     } catch {
-      setFileError(t("documents.form.pickError"));
+      setPickError(t("documents.form.pickError"));
     }
   };
 
@@ -189,7 +193,7 @@ export function useDocumentForm({
     setKnownIssueDate,
     issueDate,
     setIssueDate,
-    fileError,
+    fileError: fileError ?? pickError,
     fileDisplay,
     wellLabel,
     canSave,
