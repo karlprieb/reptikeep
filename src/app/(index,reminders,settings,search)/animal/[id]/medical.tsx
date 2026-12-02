@@ -1,4 +1,4 @@
-import { useSelector as useValue } from "@legendapp/state/react";
+import { useValue } from "@legendapp/state/react";
 import { useLocalSearchParams } from "expo-router";
 
 import { AddMedicalSheet } from "@/components/add-medical-sheet";

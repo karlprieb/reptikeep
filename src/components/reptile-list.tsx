@@ -1,4 +1,4 @@
-import { useSelector as useValue } from "@legendapp/state/react";
+import { useValue } from "@legendapp/state/react";
 import { router } from "expo-router";
 import { memo, useCallback, useMemo, useState } from "react";
 import {

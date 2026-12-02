@@ -1,5 +1,5 @@
 import { observable } from "@legendapp/state";
-import { useSelector as useValue } from "@legendapp/state/react";
+import { useValue } from "@legendapp/state/react";
 import { act, render } from "@testing-library/react-native";
 import { useMemo } from "react";
 import { Text } from "react-native";
@@ -96,7 +96,7 @@ describe("adding a new key to a Record observable", () => {
     return <Text testID="count">{count}</Text>;
   }
 
-  it("bracket .set() on a new key does NOT notify useSelector subscribers", async () => {
+  it("bracket .set() on a new key does NOT notify useValue subscribers", async () => {
     const items$ = observable<Record<string, Item>>({});
     const { getByTestId } = await render(<Probe source$={items$} />);
 
@@ -108,7 +108,7 @@ describe("adding a new key to a Record observable", () => {
     expect(items$.peek()).toEqual({ a1: { id: "a1", name: "Buddy" } });
   });
 
-  it("whole-object .set() with a merged copy DOES notify useSelector subscribers", async () => {
+  it("whole-object .set() with a merged copy DOES notify useValue subscribers", async () => {
     const items$ = observable<Record<string, Item>>({});
     const { getByTestId } = await render(<Probe source$={items$} />);
 

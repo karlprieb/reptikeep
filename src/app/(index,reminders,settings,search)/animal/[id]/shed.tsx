@@ -1,4 +1,4 @@
-import { useSelector as useValue } from "@legendapp/state/react";
+import { useValue } from "@legendapp/state/react";
 
 import { AddShedSheet } from "@/components/add-shed-sheet";
 import { AnimalNotFound, useAnimalRoute } from "@/components/animal-route";

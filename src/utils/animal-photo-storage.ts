@@ -1,5 +1,5 @@
 import { observable } from "@legendapp/state";
-import { useSelector as useValue } from "@legendapp/state/react";
+import { useValue } from "@legendapp/state/react";
 import { Directory, File, Paths } from "expo-file-system";
 
 import { processAnimalPhoto } from "@/utils/image-processing";
