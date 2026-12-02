@@ -50,6 +50,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - When a document can't be read, or the file picker or camera fails to open,
   the health and document forms now say so. Before, an unreadable file was
   reported as an unsupported type and a failed picker showed nothing.
+- On Android, empty screens for search, reminders, documents, filtered
+  history and a missing reptile now show their icon. TalkBack reads "Back" on
+  the history and documents screens, names each document with its kind and
+  size, reads "More actions" for a document's menu and "Print" for the label's
+  print button.
 
 ## [1.1.0] - 2026-11-17
 
