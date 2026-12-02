@@ -44,6 +44,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   backup and saving a document now also wait until the file is fully written.
 - On Android, Back no longer leaves the backup screen while a backup or
   restore is still running.
+- The reptile form on iPhone now says when the name is missing, and on
+  Android editing a reptile uses edit wording and TalkBack tells the reminder
+  switches apart.
 
 ## [1.1.0] - 2026-11-17
 

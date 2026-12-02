@@ -4,8 +4,15 @@ import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useValue } from "@legendapp/state/react";
 import type { SupportedLanguage } from "@/i18n/resolve-language";
+import type {
+  CareRoutineSectionProps,
+  DefaultField,
+  DefaultFieldInput,
+  SpeciesSuggestion,
+} from "@/components/reptile-form-sheet.types";
 import {
   careScheduleFromFields,
+  describeSchedule,
   isScheduleValid,
   SCHEDULE_INHERIT,
   type ScheduleSelection,
@@ -16,8 +23,12 @@ import {
 import {
   careSchedules$,
   type AnimalSchedule,
+  type CareRoutine,
   type CareSchedule,
 } from "@/state/care-schedule";
+import { DEFECATION_TYPES } from "@/state/defecation";
+import { WEIGHT_UNITS } from "@/utils/weight-unit";
+import { defaultOptionRows } from "@/utils/form-sheet-shared";
 import {
   type ReptileSpecies,
   searchReptileCommonName,
@@ -25,6 +36,7 @@ import {
 } from "@/constants/reptile-species";
 import {
   defaults$,
+  FEEDING_MEASURES,
   type AnimalLoggingDefaults,
 } from "@/state/logging-defaults";
 import {
@@ -46,7 +58,11 @@ import { requestReminderPermission } from "@/state/notifications";
 export const SEX_VALUES: Animal["sex"][] = ["unknown", "male", "female"];
 
 export const FROZEN_TAGS = ["true", "false"] as const;
-const frozenTag = (frozen: boolean) => (frozen ? "true" : "false");
+type FrozenTag = (typeof FROZEN_TAGS)[number];
+const frozenTag = (frozen: boolean | undefined): FrozenTag | undefined => {
+  if (frozen === undefined) return undefined;
+  return frozen ? "true" : "false";
+};
 
 export const SPECIES_SUGGESTION_LIMIT = 5;
 
@@ -79,6 +95,22 @@ function addAnimalOrDiscardPhoto(record: Animal, managedPhoto?: string) {
 
 type Translate = ReturnType<typeof useTranslation>["t"];
 type ClockTime = { hour: number; minute: number };
+
+function defaultField<T extends string>(
+  t: Translate,
+  input: DefaultFieldInput<T>,
+): DefaultField<T> {
+  return {
+    ...input,
+    ...defaultOptionRows(
+      t,
+      input.options,
+      input.describe,
+      input.inherited,
+      input.value,
+    ),
+  };
+}
 
 function useSpeciesFields(
   animal: Animal | undefined,
@@ -185,6 +217,8 @@ function useRoutineFields(
   };
 }
 
+type RoutineFields = ReturnType<typeof useRoutineFields>;
+
 function isRoutineScheduled(
   selection: ScheduleSelection,
   collectionSchedule: unknown,
@@ -274,6 +308,7 @@ export function useReptileForm(animal?: Animal) {
     : undefined;
 
   const [name, setName] = useState(animal?.name ?? "");
+  const [nameDirty, setNameDirty] = useState(false);
   const species = useSpeciesFields(animal, language);
   const [sex, setSex] = useState<Animal["sex"]>(animal?.sex ?? "unknown");
   const [knownBirthDate, setKnownBirthDate] = useState(
@@ -374,32 +409,101 @@ export function useReptileForm(animal?: Animal) {
     setIsSaving(false);
   };
 
-  const feedingFooter = joinFooter([
-    t("feedingSchedule.footer"),
-    usesFeedingSchedule && feeding.reminder
-      ? reminderTimeFooter(t, reminderTime)
-      : null,
-  ]);
+  const feedingFooter = feedingValid
+    ? joinFooter([
+        t("feedingSchedule.footer"),
+        usesFeedingSchedule && feeding.reminder
+          ? reminderTimeFooter(t, reminderTime)
+          : null,
+      ])
+    : t("schedule.invalidDays");
 
-  const waterFooter = routineFooter({
-    scheduleKey: "waterSchedule",
-    animal,
-    valid: water.valid,
-    scheduled: waterScheduled,
-    reminder: water.reminder,
-    time: reminderTime,
-    t,
-  });
+  const routineSection = (
+    routine: CareRoutine,
+    fields: RoutineFields,
+    collectionSchedule: CareSchedule | undefined,
+    scheduled: boolean,
+  ): CareRoutineSectionProps => {
+    const scheduleKey = `${routine}Schedule` as const;
+    const title = t(`${scheduleKey}.section`);
+    return {
+      title,
+      hint: t(`a11y.${scheduleKey}.frequency.hint`),
+      daysHint: t(`a11y.${scheduleKey}.customDays.hint`),
+      inheritedLabel: t("defaults.followGlobal", {
+        value: describeSchedule(collectionSchedule, t),
+      }),
+      offLabel: t("schedule.off"),
+      selection: fields.selection,
+      onSelectionChange: fields.setSelection,
+      days: fields.days,
+      onDaysChange: fields.setDays,
+      valid: fields.valid,
+      footer: routineFooter({
+        scheduleKey,
+        animal,
+        valid: fields.valid,
+        scheduled,
+        reminder: fields.reminder,
+        time: reminderTime,
+        t,
+      }),
+      scheduled,
+      reminder: fields.reminder,
+      onReminderChange: fields.handleReminder,
+      reminderLabel: t("reminders.enabled"),
+      reminderA11yLabel: `${title}: ${t("reminders.enabled")}`,
+      reminderHint: t(`a11y.reminders.${routine}.hint`),
+    };
+  };
 
-  const cleaningFooter = routineFooter({
-    scheduleKey: "cleaningSchedule",
-    animal,
-    valid: cleaning.valid,
-    scheduled: cleaningScheduled,
-    reminder: cleaning.reminder,
-    time: reminderTime,
-    t,
-  });
+  const setDefault =
+    <K extends keyof AnimalLoggingDefaults>(key: K) =>
+    (value: AnimalLoggingDefaults[K]) =>
+      setDefaults((current) => ({ ...current, [key]: value }));
+
+  const defaultFields = {
+    mealMeasure: defaultField(t, {
+      label: t("defaults.mealMeasure"),
+      hint: t("a11y.defaults.mealMeasure.hint"),
+      options: FEEDING_MEASURES,
+      describe: (value) => t(`feedingForm.measure.${value}`),
+      inherited: globalDefaults.mealMeasure,
+      value: defaults.mealMeasure,
+      onChange: setDefault("mealMeasure"),
+    }),
+    frozen: defaultField(t, {
+      label: t("defaults.frozen"),
+      hint: t("a11y.defaults.frozen.hint"),
+      options: FROZEN_TAGS,
+      describe: (value) =>
+        t(value === "true" ? "defaults.frozenYes" : "defaults.frozenNo"),
+      inherited: frozenTag(globalDefaults.frozen),
+      value: frozenTag(defaults.frozen),
+      onChange: (value) =>
+        setDefault("frozen")(
+          value === undefined ? undefined : value === "true",
+        ),
+    }),
+    weightUnit: defaultField(t, {
+      label: t("defaults.weightUnit"),
+      hint: t("a11y.defaults.weightUnit.hint"),
+      options: WEIGHT_UNITS,
+      describe: (value) => t(`feedingForm.units.${value}`),
+      inherited: globalDefaults.weightUnit,
+      value: defaults.weightUnit,
+      onChange: setDefault("weightUnit"),
+    }),
+    poopType: defaultField(t, {
+      label: t("defaults.poopType"),
+      hint: t("a11y.defaults.poopType.hint"),
+      options: DEFECATION_TYPES,
+      describe: (value) => t(`timeline.poop.${value}`),
+      inherited: globalDefaults.poopType,
+      value: defaults.poopType,
+      onChange: setDefault("poopType"),
+    }),
+  };
 
   const sexLabels: Record<Animal["sex"], string> = {
     unknown: t("sex.unknown"),
@@ -407,39 +511,68 @@ export function useReptileForm(animal?: Animal) {
     female: t("sex.female"),
   };
 
+  const commonNameOf = (entry: ReptileSpecies) => entry.commonNames[language];
+  const commonSuggestion = (entry: ReptileSpecies): SpeciesSuggestion => ({
+    species: entry,
+    primary: commonNameOf(entry),
+    secondary: entry.scientificName,
+  });
+  const scientificSuggestion = (entry: ReptileSpecies): SpeciesSuggestion => ({
+    species: entry,
+    primary: entry.scientificName,
+    secondary: commonNameOf(entry),
+  });
+
+  const namespace = animal ? "editReptile" : "newReptile";
+
   return {
-    animal,
-    language,
-    SEX_VALUES,
-    globalDefaults,
-    collectionWater,
-    collectionCleaning,
-    frozenTag,
-    sexLabels,
+    namespace,
+    title: t(`${namespace}.title`),
+    saveLabel: t(`${namespace}.save`),
+    cancelLabel: t(`${namespace}.cancel`),
     name,
-    setName,
+    handleNameChange: (value: string) => {
+      setNameDirty(true);
+      setName(value);
+    },
+    nameDirty,
+    nameError:
+      nameDirty && name.trim().length === 0
+        ? t("reptileForm.nameRequired")
+        : undefined,
     commonName: species.commonName,
-    setCommonName: species.setCommonName,
+    handleCommonNameChange: (value: string) => {
+      species.setCommonName(value);
+      species.setCommonSuggestionsDismissed(false);
+    },
     scientificName: species.scientificName,
-    setScientificName: species.setScientificName,
-    commonSuggestions: species.commonSuggestions,
-    scientificSuggestions: species.scientificSuggestions,
-    setCommonSuggestionsDismissed: species.setCommonSuggestionsDismissed,
-    setScientificSuggestionsDismissed:
-      species.setScientificSuggestionsDismissed,
+    handleScientificNameChange: (value: string) => {
+      species.setScientificName(value);
+      species.setScientificSuggestionsDismissed(false);
+    },
+    suggestions: {
+      common: species.commonSuggestions.map(commonSuggestion),
+      scientific: species.scientificSuggestions.map(scientificSuggestion),
+    },
+    handleSelectSpecies: species.handleSelectSpecies,
     sex,
-    setSex,
+    sexLabel: sexLabels[sex],
+    sexOptions: SEX_VALUES.map((value) => ({
+      value,
+      label: sexLabels[value],
+      selected: value === sex,
+    })),
+    handleSexChange: (value: string) => setSex(value as Animal["sex"]),
     knownBirthDate,
     setKnownBirthDate,
     birthDate,
     setBirthDate,
     acquiredDate,
-    setAcquiredDate,
-    knowsAcquired,
-    setKnowsAcquired,
+    handleAcquiredDateChange: (value: Date) => {
+      setAcquiredDate(value);
+      setKnowsAcquired(true);
+    },
     photoUri: photo?.uri,
-    defaults,
-    setDefaults,
     usesFeedingSchedule,
     setUsesFeedingSchedule,
     feedingSelection: feeding.selection,
@@ -448,33 +581,28 @@ export function useReptileForm(animal?: Animal) {
     setFeedingDays: feeding.setDays,
     feedingValid,
     feedingReminder: feeding.reminder,
+    feedingReminderA11yLabel: `${t("feedingSchedule.section")}: ${t("reminders.enabled")}`,
     feedingFooter,
-    waterSelection: water.selection,
-    setWaterSelection: water.setSelection,
-    waterDays: water.days,
-    setWaterDays: water.setDays,
-    waterValid: water.valid,
-    waterScheduled,
-    cleaningSelection: cleaning.selection,
-    setCleaningSelection: cleaning.setSelection,
-    cleaningDays: cleaning.days,
-    setCleaningDays: cleaning.setDays,
-    cleaningValid: cleaning.valid,
-    cleaningScheduled,
-    waterReminder: water.reminder,
-    cleaningReminder: cleaning.reminder,
+    handleFeedingReminder: feeding.handleReminder,
+    routines: {
+      water: routineSection("water", water, collectionWater, waterScheduled),
+      cleaning: routineSection(
+        "cleaning",
+        cleaning,
+        collectionCleaning,
+        cleaningScheduled,
+      ),
+    },
+    defaultFields,
+    defaultsFooter: animal
+      ? t("defaults.animalFooter", { animalName: animal.name })
+      : t("defaults.animalFooterNew"),
     canSave,
     isSaving,
     saveError,
-    waterFooter,
-    cleaningFooter,
     handleConfirm,
     handlePickPhoto,
     handleRemovePhoto,
-    handleSelectSpecies: species.handleSelectSpecies,
-    handleFeedingReminder: feeding.handleReminder,
-    handleWaterReminder: water.handleReminder,
-    handleCleaningReminder: cleaning.handleReminder,
   };
 }
 
