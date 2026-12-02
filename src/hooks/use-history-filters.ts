@@ -1,4 +1,4 @@
-import { useSelector as useValue } from "@legendapp/state/react";
+import { useValue } from "@legendapp/state/react";
 import { router, useLocalSearchParams } from "expo-router";
 import { useMemo } from "react";
 

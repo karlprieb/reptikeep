@@ -26,12 +26,10 @@ import {
   tag,
   textInputAutocapitalization,
 } from "@expo/ui/swift-ui/modifiers";
-import { useValue } from "@legendapp/state/react";
-import { useLocalSearchParams } from "expo-router";
 import { StyleSheet, View } from "react-native";
 import { useTranslation } from "react-i18next";
 
-import { AnimalNotFound, useAnimalRoute } from "@/components/animal-route";
+import { AnimalNotFound } from "@/components/animal-route";
 import {
   FormSectionFooter,
   FormSectionHeader,
@@ -42,17 +40,12 @@ import { ThemedText } from "@/components/themed-text";
 import { Spacing, type SFSymbolName } from "@/constants/theme";
 import { typeFont } from "@/constants/type-font";
 import { useDocumentForm } from "@/hooks/use-document-form";
+import { useRouteDocument } from "@/hooks/use-route-document";
 import { useTheme } from "@/hooks/use-theme";
-import {
-  DOCUMENT_KINDS,
-  documents$,
-  type AnimalDocument,
-  type DocumentKind,
-} from "@/state/document";
+import { type AnimalDocument, type DocumentKind } from "@/state/document";
 import { type DocumentExtension } from "@/utils/animal-document-storage";
+import { FILE_WELL_HEIGHT } from "@/utils/document-display";
 import { formatFileSize } from "@/utils/format-number";
-
-const FILE_WELL_HEIGHT = 140;
 
 const EXTENSION_SYMBOLS: Record<DocumentExtension, SFSymbolName> = {
   pdf: "doc.text",
@@ -81,6 +74,7 @@ function DocumentFormSheet({
     setTitle,
     kind,
     setKind,
+    kindOptions,
     knownIssueDate,
     setKnownIssueDate,
     issueDate,
@@ -100,10 +94,6 @@ function DocumentFormSheet({
     document,
     onTitleDerived: (derived) => titleText.set(derived),
   });
-
-  const kindLabels: Record<DocumentKind, string> = Object.fromEntries(
-    DOCUMENT_KINDS.map((value) => [value, t(`documents.kind.${value}`)]),
-  ) as Record<DocumentKind, string>;
 
   return (
     <>
@@ -253,9 +243,9 @@ function DocumentFormSheet({
                     accessibilityHint(t("a11y.documents.kindPicker.hint")),
                   ]}
                 >
-                  {DOCUMENT_KINDS.map((value) => (
-                    <Text key={value} modifiers={[tag(value)]}>
-                      {kindLabels[value]}
+                  {kindOptions.map((option) => (
+                    <Text key={option.value} modifiers={[tag(option.value)]}>
+                      {option.label}
                     </Text>
                   ))}
                 </Picker>
@@ -301,15 +291,10 @@ function DocumentFormSheet({
 
 export default function DocumentFormScreen() {
   const { t } = useTranslation();
-  const { animal } = useAnimalRoute();
-  const { documentId } = useLocalSearchParams<{ documentId?: string }>();
-  const documents = useValue(documents$);
-  const candidate = documentId ? documents[documentId] : undefined;
-  const sameAnimal = candidate?.animalId === animal?.id;
-  const document = sameAnimal ? candidate : undefined;
+  const { animal, document, missing } = useRouteDocument();
 
   if (!animal) return <AnimalNotFound />;
-  if (documentId && !document)
+  if (missing)
     return (
       <AnimalNotFound
         title={t("documents.notFound")}

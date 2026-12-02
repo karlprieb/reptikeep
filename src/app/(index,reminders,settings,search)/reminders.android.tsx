@@ -51,6 +51,7 @@ import RADIO_UNCHECKED_ICON from "@/assets/images/icons/radio-button-unchecked.x
 import RESTAURANT_ICON from "@/assets/images/icons/restaurant.xml";
 import SPARKLE_ICON from "@/assets/images/icons/sparkle.xml";
 import WATER_DROP_ICON from "@/assets/images/icons/water-drop.xml";
+import NOTIFICATIONS_ICON from "@/assets/images/icons/notifications.xml";
 
 const ROUTINE_ICONS: Record<ReminderRoutine, typeof CALENDAR_ICON> = {
   feed: RESTAURANT_ICON,
@@ -528,6 +529,8 @@ export default function RemindersScreen() {
       >
         {reminders.length === 0 ? (
           <EmptyState
+            systemImage="bell"
+            icon={NOTIFICATIONS_ICON}
             title={t("reminders.empty.title")}
             description={t("reminders.empty.subtitle")}
           />

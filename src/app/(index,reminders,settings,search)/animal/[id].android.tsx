@@ -14,8 +14,14 @@ import {
   weight,
 } from "@expo/ui/jetpack-compose/modifiers";
 import { router } from "expo-router";
-import { useEffect, useRef, useState } from "react";
-import { Alert, Animated, StatusBar, StyleSheet, View } from "react-native";
+import { useState } from "react";
+import {
+  Animated,
+  StatusBar,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+} from "react-native";
 import { useTranslation } from "react-i18next";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -29,8 +35,8 @@ import {
 } from "@/utils/form-sheet-shared";
 import { Spacing } from "@/constants/theme";
 import { useAddActivity } from "@/hooks/use-add-activity";
+import { useAnimalScreenActions } from "@/hooks/use-animal-screen-actions";
 import { useColorScheme, useTheme } from "@/hooks/use-theme";
-import { removeAnimal } from "@/state/animal";
 
 import ADD_ICON from "@/assets/images/icons/add.xml";
 import ARROW_BACK_ICON from "@/assets/images/icons/arrow-back.xml";
@@ -51,39 +57,19 @@ export default function AnimalDetailScreen() {
   const { t } = useTranslation();
   const { id, animal } = useAnimalRoute();
   const addActivity = useAddActivity(animal?.id);
-  const pendingDelete = useRef(false);
+  const { fontScale } = useWindowDimensions();
   const [menuOpen, setMenuOpen] = useState(false);
   const { lifted, onScroll } = useScrollLift();
-
-  useEffect(
-    () => () => {
-      if (pendingDelete.current && id) removeAnimal(id);
-    },
-    [id],
-  );
+  const actions = useAnimalScreenActions(id, animal);
 
   if (!animal) return <AnimalNotFound />;
 
-  const iconSize = ACTION_ICON_SIZE;
+  const iconSize = ACTION_ICON_SIZE * Math.min(fontScale, 2);
   const toolbarIconTint = animal.photo ? ON_PHOTO_ICON : theme.text;
-
-  const confirmDelete = () =>
-    Alert.alert(
-      t("animal.deleteTitle", { animalName: animal.name }),
-      t("animal.deleteMessage", { animalName: animal.name }),
-      [
-        { text: t("animal.cancel"), style: "cancel" },
-        {
-          text: t("animal.deleteConfirm"),
-          style: "destructive",
-          onPress: () => {
-            setMenuOpen(false);
-            pendingDelete.current = true;
-            router.back();
-          },
-        },
-      ],
-    );
+  const closeMenuThen = (action: () => void) => () => {
+    setMenuOpen(false);
+    action();
+  };
 
   return (
     <View style={[styles.root, { backgroundColor: theme.bg }]}>
@@ -186,12 +172,7 @@ export default function AnimalDetailScreen() {
                 </IconButton>
               </DropdownMenu.Trigger>
               <DropdownMenu.Items>
-                <DropdownMenuItem
-                  onClick={() => {
-                    setMenuOpen(false);
-                    router.push(`/animal/${id}/label`);
-                  }}
-                >
+                <DropdownMenuItem onClick={closeMenuThen(actions.openLabel)}>
                   <DropdownMenuItem.Text>
                     <Text color={theme.text}>{t("label.menuItem")}</Text>
                   </DropdownMenuItem.Text>
@@ -204,10 +185,7 @@ export default function AnimalDetailScreen() {
                   </DropdownMenuItem.LeadingIcon>
                 </DropdownMenuItem>
                 <DropdownMenuItem
-                  onClick={() => {
-                    setMenuOpen(false);
-                    router.push(`/animal/${id}/documents`);
-                  }}
+                  onClick={closeMenuThen(actions.openDocuments)}
                 >
                   <DropdownMenuItem.Text>
                     <Text color={theme.text}>{t("documents.title")}</Text>
@@ -220,12 +198,7 @@ export default function AnimalDetailScreen() {
                     />
                   </DropdownMenuItem.LeadingIcon>
                 </DropdownMenuItem>
-                <DropdownMenuItem
-                  onClick={() => {
-                    setMenuOpen(false);
-                    router.push(`/animal/${id}/edit`);
-                  }}
-                >
+                <DropdownMenuItem onClick={closeMenuThen(actions.openEdit)}>
                   <DropdownMenuItem.Text>
                     <Text color={theme.text}>{t("common.edit")}</Text>
                   </DropdownMenuItem.Text>
@@ -238,7 +211,7 @@ export default function AnimalDetailScreen() {
                   </DropdownMenuItem.LeadingIcon>
                 </DropdownMenuItem>
                 <DropdownMenuItem
-                  onClick={confirmDelete}
+                  onClick={closeMenuThen(actions.confirmDelete)}
                   elementColors={{
                     textColor: theme.danger,
                     leadingIconColor: theme.danger,

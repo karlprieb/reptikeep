@@ -17,8 +17,7 @@ import {
   height,
   Shapes,
 } from "@expo/ui/jetpack-compose/modifiers";
-import { useValue } from "@legendapp/state/react";
-import { router, useLocalSearchParams } from "expo-router";
+import { router } from "expo-router";
 import { useState } from "react";
 import {
   Animated,
@@ -29,7 +28,7 @@ import {
 import { useTranslation } from "react-i18next";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { AnimalNotFound, useAnimalRoute } from "@/components/animal-route";
+import { AnimalNotFound } from "@/components/animal-route";
 import { ThemedText } from "@/components/themed-text";
 import {
   DateField,
@@ -50,13 +49,11 @@ import {
 import { Radius, Spacing, StackAboveFontScale } from "@/constants/theme";
 import { composeTextStyle } from "@/constants/type-font-compose";
 import { useDocumentForm } from "@/hooks/use-document-form";
+import { useRouteDocument } from "@/hooks/use-route-document";
 import { useTheme } from "@/hooks/use-theme";
-import {
-  DOCUMENT_KINDS,
-  documents$,
-  type AnimalDocument,
-} from "@/state/document";
+import { type AnimalDocument } from "@/state/document";
 import { type DocumentExtension } from "@/utils/animal-document-storage";
+import { FILE_WELL_HEIGHT } from "@/utils/document-display";
 import { formatFileSize } from "@/utils/format-number";
 
 import ADD_ICON from "@/assets/images/icons/add.xml";
@@ -64,8 +61,6 @@ import DESCRIPTION_ICON from "@/assets/images/icons/description.xml";
 import FOLDER_ICON from "@/assets/images/icons/folder.xml";
 import PHOTO_CAMERA_ICON from "@/assets/images/icons/photo-camera.xml";
 import PHOTO_ICON from "@/assets/images/icons/photo.xml";
-
-const FILE_WELL_HEIGHT = 140;
 
 const EXTENSION_ICONS: Record<DocumentExtension, typeof DESCRIPTION_ICON> = {
   pdf: DESCRIPTION_ICON,
@@ -95,7 +90,8 @@ function DocumentFormSheet({
   const [sourceMenuOpen, setSourceMenuOpen] = useState(false);
   const {
     setTitle,
-    kind,
+    kindLabel,
+    kindOptions,
     setKind,
     knownIssueDate,
     setKnownIssueDate,
@@ -274,14 +270,10 @@ function DocumentFormSheet({
               ) : (
                 <MenuField
                   label={t("documents.form.kindField")}
-                  value={t(`documents.kind.${kind}`)}
+                  value={kindLabel}
                   theme={theme}
                   iconSize={iconSize}
-                  items={DOCUMENT_KINDS.map((value) => ({
-                    value,
-                    label: t(`documents.kind.${value}`),
-                    selected: value === kind,
-                  }))}
+                  items={kindOptions}
                   onSelect={setKind}
                 />
               )}
@@ -344,15 +336,10 @@ function DocumentFormSheet({
 
 export default function DocumentFormScreen() {
   const { t } = useTranslation();
-  const { animal } = useAnimalRoute();
-  const { documentId } = useLocalSearchParams<{ documentId?: string }>();
-  const documents = useValue(documents$);
-  const candidate = documentId ? documents[documentId] : undefined;
-  const sameAnimal = candidate?.animalId === animal?.id;
-  const document = sameAnimal ? candidate : undefined;
+  const { animal, document, missing } = useRouteDocument();
 
   if (!animal) return <AnimalNotFound />;
-  if (documentId && !document)
+  if (missing)
     return (
       <AnimalNotFound
         title={t("documents.notFound")}

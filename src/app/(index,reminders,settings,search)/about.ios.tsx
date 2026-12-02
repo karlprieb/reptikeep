@@ -17,33 +17,20 @@ import {
   padding,
   resizable,
 } from "@expo/ui/swift-ui/modifiers";
-import Constants from "expo-constants";
-import * as Linking from "expo-linking";
-import { Image as RNImage, StyleSheet } from "react-native";
+import { StyleSheet } from "react-native";
 import { useTranslation } from "react-i18next";
 
 import { useFormModifiers } from "@/components/form-sheet";
 import { Spacing } from "@/constants/theme";
 import { typeStyle } from "@/constants/type-font";
-import { useColorScheme, useTheme } from "@/hooks/use-theme";
-
-const REPOSITORY_URL = "https://github.com/karlprieb/reptikeep";
+import { useAbout } from "@/hooks/use-about";
+import { useTheme } from "@/hooks/use-theme";
 
 export default function AboutScreen() {
   const { t } = useTranslation();
-  const colorScheme = useColorScheme();
   const theme = useTheme();
   const formModifiers = useFormModifiers();
-  const version = Constants.expoConfig?.version ?? "Unknown";
-  const logoUri = RNImage.resolveAssetSource(
-    colorScheme === "dark"
-      ? require("../../../assets/splash-icon-dark.png")
-      : require("../../../assets/splash-icon-light.png"),
-  )?.uri;
-
-  const openRepository = () => {
-    void Linking.openURL(REPOSITORY_URL).catch(() => undefined);
-  };
+  const { version, logoUri, openRepository } = useAbout();
 
   return (
     <Host style={styles.host} useViewportSizeMeasurement>

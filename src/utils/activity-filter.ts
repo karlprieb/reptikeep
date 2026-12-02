@@ -1,6 +1,12 @@
+import type { TFunction } from "i18next";
+
 import { CategoryColors, type ActivityType } from "@/constants/theme";
 import type { AnimalActivity } from "@/utils/animal-activity";
-import { calendarDateOf, toCalendarDate } from "@/utils/format-date";
+import {
+  calendarDateOf,
+  formatAbsoluteDate,
+  toCalendarDate,
+} from "@/utils/format-date";
 
 export type RangePreset = "all" | "7d" | "30d" | "3m" | "1y";
 
@@ -86,4 +92,28 @@ export function presentTypes(
   return (Object.keys(CategoryColors) as ActivityType[]).filter((type) =>
     seen.has(type),
   );
+}
+
+export function historyRangeHref(
+  animalId: string,
+  from: string,
+  to: string,
+  type?: string,
+): `/animal/${string}/history?${string}` {
+  return `/animal/${animalId}/history?type=${type ?? ""}&preset=custom&from=${from}&to=${to}`;
+}
+
+export function rangeSummaryText(
+  t: TFunction,
+  from: string,
+  to: string,
+  count: number,
+) {
+  const span = t("timeline.range.span", {
+    from: formatAbsoluteDate(from),
+    to: formatAbsoluteDate(to),
+  });
+  const countText = t("timeline.filtered.count", { count });
+
+  return { span, count: countText, label: `${span}, ${countText}` };
 }

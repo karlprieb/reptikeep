@@ -41,8 +41,9 @@ import { typeFont } from "@/constants/type-font";
 import { useAddActivity } from "@/hooks/use-add-activity";
 import { useHistoryFilters } from "@/hooks/use-history-filters";
 import { useTheme } from "@/hooks/use-theme";
-import { RANGE_PRESETS } from "@/utils/activity-filter";
-import { formatAbsoluteDate } from "@/utils/format-date";
+import { RANGE_PRESETS, rangeSummaryText } from "@/utils/activity-filter";
+
+import FILTER_ICON from "@/assets/images/icons/filter-list.xml";
 
 function RangeSummaryRow({
   from,
@@ -60,11 +61,7 @@ function RangeSummaryRow({
   const theme = useTheme();
   const { t } = useTranslation();
 
-  const spanText = t("timeline.range.span", {
-    from: formatAbsoluteDate(from),
-    to: formatAbsoluteDate(to),
-  });
-  const countText = t("timeline.filtered.count", { count });
+  const summaryText = rangeSummaryText(t, from, to, count);
 
   const summary = (
     <>
@@ -74,14 +71,14 @@ function RangeSummaryRow({
         modifiers={[
           frame({ maxWidth: Infinity, alignment: "leading" }),
           accessibilityElement("combine"),
-          accessibilityLabel(`${spanText}, ${countText}`),
+          accessibilityLabel(summaryText.label),
         ]}
       >
         <Text modifiers={[typeFont("data"), foregroundStyle(theme.text)]}>
-          {spanText}
+          {summaryText.span}
         </Text>
         <Text modifiers={[typeFont("bodyS"), foregroundStyle(theme.textMuted)]}>
-          {countText}
+          {summaryText.count}
         </Text>
       </VStack>
 
@@ -158,6 +155,7 @@ function FilteredEmptyPanel({
         ]}
       >
         <EmptyStateContent
+          icon={FILTER_ICON}
           title={t("timeline.filtered.empty.title")}
           description={t("timeline.filtered.empty.subtitle", { animalName })}
           systemImage="line.3.horizontal.decrease.circle"

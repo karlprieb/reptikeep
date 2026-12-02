@@ -16,43 +16,23 @@ import {
   pickerStyle,
   tag,
 } from "@expo/ui/swift-ui/modifiers";
-import { useValue } from "@legendapp/state/react";
 import { router } from "expo-router";
-import { useMemo } from "react";
 import { StyleSheet } from "react-native";
 import { useTranslation } from "react-i18next";
 
 import { DefaultPicker, useFormModifiers } from "@/components/form-sheet";
 import { PageHeader } from "@/components/page-header";
 import { ScheduleFields } from "@/components/schedule-fields";
-import { useCareScheduleEditor } from "@/hooks/use-care-schedule-editor";
+import { useSettingsScreen } from "@/hooks/use-settings-screen";
 import { useTheme } from "@/hooks/use-theme";
-import { DEFECATION_TYPES } from "@/state/defecation";
-import { defaults$, FEEDING_MEASURES } from "@/state/logging-defaults";
-import { reminders$ } from "@/state/reminders";
-import { settings$, setLanguage, type LanguageSetting } from "@/state/settings";
-import { atClockTime } from "@/utils/format-date";
-import { WEIGHT_UNITS } from "@/utils/weight-unit";
-
-const LANGUAGE_OPTIONS: { value: LanguageSetting; labelKey: string }[] = [
-  { value: "system", labelKey: "settings.followDevice" },
-  { value: "en", labelKey: "settings.english" },
-  { value: "pt-BR", labelKey: "settings.portuguese" },
-];
+import type { LanguageSetting } from "@/state/settings";
 
 export default function SettingsScreen() {
   const theme = useTheme();
   const { t } = useTranslation();
   const formModifiers = useFormModifiers();
-  const currentLanguage = useValue(settings$.language);
-  const globalDefaults = useValue(defaults$);
-  const water = useCareScheduleEditor("water");
-  const cleaning = useCareScheduleEditor("cleaning");
-  const reminderTime = useValue(reminders$);
-  const reminderDate = useMemo(
-    () => atClockTime(new Date(), reminderTime.hour, reminderTime.minute),
-    [reminderTime.hour, reminderTime.minute],
-  );
+  const settings = useSettingsScreen();
+  const { defaults, water, cleaning } = settings;
 
   return (
     <>
@@ -70,39 +50,18 @@ export default function SettingsScreen() {
               </Text>
             }
           >
-            <DefaultPicker
-              label={t("defaults.mealMeasure")}
-              hint={t("a11y.defaults.mealMeasure.hint")}
-              options={FEEDING_MEASURES}
-              describe={(value) => t(`feedingForm.measure.${value}`)}
-              value={globalDefaults.mealMeasure}
-              onChange={(value) => value && defaults$.mealMeasure.set(value)}
-            />
+            <DefaultPicker {...defaults.mealMeasure} />
             <Toggle
-              label={t("defaults.frozen")}
-              isOn={globalDefaults.frozen}
-              onIsOnChange={(value) => defaults$.frozen.set(value)}
+              label={defaults.frozen.label}
+              isOn={defaults.frozen.value}
+              onIsOnChange={defaults.frozen.onChange}
               modifiers={[
                 listRowBackground(theme.surface),
-                accessibilityHint(t("a11y.defaults.frozen.hint")),
+                accessibilityHint(defaults.frozen.hint),
               ]}
             />
-            <DefaultPicker
-              label={t("defaults.weightUnit")}
-              hint={t("a11y.defaults.weightUnit.hint")}
-              options={WEIGHT_UNITS}
-              describe={(value) => t(`feedingForm.units.${value}`)}
-              value={globalDefaults.weightUnit}
-              onChange={(value) => value && defaults$.weightUnit.set(value)}
-            />
-            <DefaultPicker
-              label={t("defaults.poopType")}
-              hint={t("a11y.defaults.poopType.hint")}
-              options={DEFECATION_TYPES}
-              describe={(value) => t(`timeline.poop.${value}`)}
-              value={globalDefaults.poopType}
-              onChange={(value) => value && defaults$.poopType.set(value)}
-            />
+            <DefaultPicker {...defaults.weightUnit} />
+            <DefaultPicker {...defaults.poopType} />
           </Section>
 
           <Section
@@ -119,14 +78,9 @@ export default function SettingsScreen() {
           >
             <DatePicker
               title={t("reminders.settings.time")}
-              selection={reminderDate}
+              selection={settings.reminderDate}
               displayedComponents={["hourAndMinute"]}
-              onDateChange={(value) =>
-                reminders$.assign({
-                  hour: value.getHours(),
-                  minute: value.getMinutes(),
-                })
-              }
+              onDateChange={settings.setReminderTime}
               modifiers={[
                 datePickerStyle("compact"),
                 listRowBackground(theme.surface),
@@ -135,8 +89,8 @@ export default function SettingsScreen() {
             />
             <Toggle
               label={t("reminders.settings.birthdays")}
-              isOn={reminderTime.birthdays}
-              onIsOnChange={(value) => reminders$.birthdays.set(value)}
+              isOn={settings.birthdays}
+              onIsOnChange={settings.setBirthdays}
               modifiers={[
                 listRowBackground(theme.surface),
                 accessibilityHint(t("a11y.reminders.birthdays.hint")),
@@ -243,9 +197,9 @@ export default function SettingsScreen() {
             <Picker
               label={t("settings.language")}
               systemImage="globe"
-              selection={currentLanguage}
+              selection={settings.language}
               onSelectionChange={(value) =>
-                setLanguage(value as LanguageSetting)
+                settings.setLanguage(value as LanguageSetting)
               }
               modifiers={[
                 pickerStyle("menu"),
@@ -253,9 +207,9 @@ export default function SettingsScreen() {
                 accessibilityHint(t("a11y.language.hint")),
               ]}
             >
-              {LANGUAGE_OPTIONS.map((option) => (
-                <Text key={option.value} modifiers={[tag(option.value)]}>
-                  {t(option.labelKey)}
+              {settings.languageRows.map((row) => (
+                <Text key={row.value} modifiers={[tag(row.value)]}>
+                  {row.label}
                 </Text>
               ))}
             </Picker>

@@ -87,3 +87,24 @@ describe("useDocumentForm pickers", () => {
     expect(result.current.canSave).toBe(true);
   });
 });
+
+describe("useDocumentForm kind", () => {
+  it("lists every kind with the current one selected", async () => {
+    const { result } = await renderForm();
+
+    expect(result.current.kindLabel).toBe("Invoice or receipt");
+    expect(result.current.kindOptions[0]).toEqual({
+      value: "invoice",
+      label: "Invoice or receipt",
+      selected: true,
+    });
+
+    await act(() => result.current.setKind("permit"));
+    expect(result.current.kindLabel).toBe("Permit or licence");
+    expect(
+      result.current.kindOptions.filter((option) => option.selected),
+    ).toEqual([
+      { value: "permit", label: "Permit or licence", selected: true },
+    ]);
+  });
+});

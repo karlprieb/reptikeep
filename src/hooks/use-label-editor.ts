@@ -147,6 +147,14 @@ export function useLabelEditor(
     setLabelDefaults({ customWidthMm: value });
   };
 
+  const describeSize = (value: LabelSize) =>
+    value === "custom"
+      ? t("label.size.custom")
+      : t("label.size.dimensions", {
+          width: labelGeometry(value).widthMm,
+          height: labelGeometry(value).heightMm,
+        });
+
   return {
     size,
     target,
@@ -169,18 +177,33 @@ export function useLabelEditor(
       setLabelDefaults({ target: value });
     },
     customHeightMm: labelGeometry("custom", customWidthMm).heightMm,
-    describeSize: (value: LabelSize) =>
-      value === "custom"
-        ? t("label.size.custom")
-        : t("label.size.dimensions", {
-            width: labelGeometry(value).widthMm,
-            height: labelGeometry(value).heightMm,
-          }),
-    changeCustomDimension: (dimension: "width" | "height", text: string) => {
+    sizeLabel: describeSize(size),
+    sizeOptions: LABEL_SIZES.map((value) => ({
+      value,
+      label: describeSize(value),
+      selected: value === size,
+    })),
+    targetLabel: t(`label.target.${target}`),
+    targetOptions: LABEL_TARGETS.map((value) => ({
+      value,
+      label: t(`label.target.${value}`),
+      selected: value === target,
+    })),
+    paperLabel: t(`label.paper.${paper}`),
+    paperOptions: PAPER_SIZES.map((value) => ({
+      value,
+      label: t(`label.paper.${value}`),
+      selected: value === paper,
+    })),
+    onCustomDimensionText: (
+      dimension: "width" | "height",
+      text: string,
+      other: { set: (value: string) => void },
+    ) => {
       const next = customLabelSize(dimension, text);
-      if (!next) return undefined;
+      if (!next) return;
       setCustomWidth(next.widthMm);
-      return String(dimension === "width" ? next.heightMm : next.widthMm);
+      other.set(String(dimension === "width" ? next.heightMm : next.widthMm));
     },
     changePaper: (value: PaperSize) => {
       setPaper(value);

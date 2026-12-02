@@ -62,6 +62,8 @@ import { activityKey, type AnimalActivity } from "@/utils/animal-activity";
 import type { WeightChangeDirection } from "@/utils/weight-change";
 import type { WeightUnit } from "@/utils/weight-unit";
 
+import LIST_ICON from "@/assets/images/icons/list.xml";
+
 const SYMBOL_RATIO = 0.54;
 
 const CHANGE_DIRECTION_SYMBOL: Record<WeightChangeDirection, SFSymbolName> = {
@@ -435,6 +437,7 @@ export function ActivityPanel({
       {visible.length === 0 ? (
         <VStack spacing={0} modifiers={panel}>
           <EmptyStateContent
+            icon={LIST_ICON}
             title={t("timeline.empty.title")}
             description={t("timeline.empty.subtitle", { animalName })}
             systemImage="list.bullet"

@@ -1,5 +1,8 @@
+import i18n from "@/i18n";
 import {
   filterActivity,
+  historyRangeHref,
+  rangeSummaryText,
   resolveDateFilter,
   type DateFilter,
 } from "@/utils/activity-filter";
@@ -147,5 +150,31 @@ describe("filter day and displayed day agree", () => {
     expect(formatAbsoluteDate(earlyMorning)).toBe(
       formatAbsoluteDate("2026-08-11"),
     );
+  });
+});
+
+describe("historyRangeHref", () => {
+  it("builds the custom-range history URL with a type", () => {
+    expect(historyRangeHref("willow", "2026-03-01", "2026-03-31", "feed")).toBe(
+      "/animal/willow/history?type=feed&preset=custom&from=2026-03-01&to=2026-03-31",
+    );
+  });
+
+  it("leaves the type empty when none is given", () => {
+    expect(historyRangeHref("willow", "2026-03-01", "2026-03-31")).toBe(
+      "/animal/willow/history?type=&preset=custom&from=2026-03-01&to=2026-03-31",
+    );
+  });
+});
+
+describe("rangeSummaryText", () => {
+  it("formats the span, the count and their combined label", () => {
+    const text = rangeSummaryText(i18n.t, "2026-03-01", "2026-03-31", 2);
+    const span = `${formatAbsoluteDate("2026-03-01")} – ${formatAbsoluteDate("2026-03-31")}`;
+
+    expect(text.span).toBe(span);
+    expect(text.count).toBe(i18n.t("timeline.filtered.count", { count: 2 }));
+    expect(text.count).toMatch(/2/);
+    expect(text.label).toBe(`${span}, ${text.count}`);
   });
 });

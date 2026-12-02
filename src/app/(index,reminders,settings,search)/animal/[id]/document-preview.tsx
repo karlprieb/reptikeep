@@ -1,32 +1,28 @@
-import { useValue } from "@legendapp/state/react";
 import { File } from "expo-file-system";
-import { Stack, useLocalSearchParams } from "expo-router";
+import { Stack } from "expo-router";
 import * as Sharing from "expo-sharing";
 import { useEffect, useMemo, useState } from "react";
 import { Image, ScrollView, StyleSheet, View } from "react-native";
 import PdfRendererView from "react-native-pdf-renderer";
 import { useTranslation } from "react-i18next";
 
-import { useAnimalRoute } from "@/components/animal-route";
 import { EmptyState } from "@/components/empty-state";
 import { Spacing, Typography } from "@/constants/theme";
+import { useRouteDocument } from "@/hooks/use-route-document";
 import { useTheme } from "@/hooks/use-theme";
-import { documents$ } from "@/state/document";
 import {
   documentMimeType,
   documentUti,
   getAnimalDocumentUri,
 } from "@/utils/animal-document-storage";
-import { formatAbsoluteDate } from "@/utils/format-date";
+import { documentA11yLabel } from "@/utils/document-display";
+
+import DOCUMENT_ICON from "@/assets/images/icons/description.xml";
 
 export default function DocumentPreviewScreen() {
   const theme = useTheme();
   const { t } = useTranslation();
-  const { documentId } = useLocalSearchParams<{ documentId?: string }>();
-  const { animal } = useAnimalRoute();
-  const documents = useValue(documents$);
-  const candidate = documentId ? documents[documentId] : undefined;
-  const document = candidate?.animalId === animal?.id ? candidate : undefined;
+  const { document } = useRouteDocument();
 
   const uri = document ? getAnimalDocumentUri(document.file) : undefined;
   const fileExists = useMemo(() => Boolean(uri && new File(uri).exists), [uri]);
@@ -50,6 +46,7 @@ export default function DocumentPreviewScreen() {
     return (
       <View style={[styles.missing, { backgroundColor: theme.bg }]}>
         <EmptyState
+          icon={DOCUMENT_ICON}
           title={t("documents.preview.missingTitle")}
           description={t("documents.preview.missingDescription")}
           systemImage="doc.text"
@@ -65,13 +62,7 @@ export default function DocumentPreviewScreen() {
     });
   };
 
-  const accessibilityLabel = [
-    document.title,
-    t(`documents.kind.${document.kind}`),
-    document.issuedDate ? formatAbsoluteDate(document.issuedDate) : null,
-  ]
-    .filter((part): part is string => Boolean(part))
-    .join(", ");
+  const accessibilityLabel = documentA11yLabel(t, document);
 
   return (
     <>

@@ -16,6 +16,8 @@ import { activityStores } from "@/state/activity-stores";
 import { lastFedByAnimal } from "@/utils/animal-activity";
 import { searchAnimals } from "@/utils/animal-search";
 
+import SEARCH_ICON from "@/assets/images/icons/search.xml";
+
 const GLASS_SEARCH_BAR =
   Platform.OS === "ios" && parseInt(String(Platform.Version), 10) >= 26;
 
@@ -62,6 +64,7 @@ export default function SearchScreen() {
           <ReptileEmptyState onAddPress={() => router.push("/add-reptile")} />
         ) : hasNoResults ? (
           <EmptyState
+            icon={SEARCH_ICON}
             title={t("search.noResults.title")}
             description={t("search.noResults.description", { query })}
             systemImage="magnifyingglass"
