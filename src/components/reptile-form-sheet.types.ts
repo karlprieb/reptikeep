@@ -1,5 +1,6 @@
 import type { ReptileSpecies } from "@/constants/reptile-species";
 import type { Animal } from "@/state/animal";
+import type { OptionRow } from "@/utils/form-sheet-shared";
 import type { ScheduleSelection } from "@/utils/schedule";
 
 export type ReptileFormSheetProps = {
@@ -30,4 +31,19 @@ export type CareRoutineSectionProps = {
   reminderLabel: string;
   reminderA11yLabel: string;
   reminderHint: string;
+};
+
+export type DefaultFieldInput<T extends string> = {
+  label: string;
+  hint: string;
+  options: readonly T[];
+  describe: (value: T) => string;
+  inherited: T | undefined;
+  value: T | undefined;
+  onChange: (value: T | undefined) => void;
+};
+
+export type DefaultField<T extends string> = DefaultFieldInput<T> & {
+  rows: OptionRow<T | "inherit">[];
+  summary: string;
 };

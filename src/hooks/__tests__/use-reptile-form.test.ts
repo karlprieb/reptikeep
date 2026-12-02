@@ -59,6 +59,9 @@ describe("useReptileForm", () => {
 
     expect(water().inheritedLabel).toBe("Follow global · Off");
     expect(water().reminderA11yLabel).toBe(`${water().title}: Remind me`);
+    expect(result.current.feedingReminderA11yLabel).toBe(
+      "Feeding schedule: Remind me",
+    );
     expect(water().footer).toMatch(/Applies to this reptile only/);
 
     await act(() => water().onSelectionChange("custom"));

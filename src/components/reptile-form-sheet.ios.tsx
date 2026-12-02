@@ -319,9 +319,7 @@ function FeedingSection({ form, rowModifiers }: FormSectionProps) {
             isOn={form.feedingReminder}
             onIsOnChange={form.handleFeedingReminder}
             modifiers={[
-              accessibilityLabel(
-                `${t("feedingSchedule.section")}: ${t("reminders.enabled")}`,
-              ),
+              accessibilityLabel(form.feedingReminderA11yLabel),
               accessibilityHint(t("a11y.reminders.feed.hint")),
             ]}
           />

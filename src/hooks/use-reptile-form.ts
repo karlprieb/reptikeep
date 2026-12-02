@@ -6,6 +6,8 @@ import { useValue } from "@legendapp/state/react";
 import type { SupportedLanguage } from "@/i18n/resolve-language";
 import type {
   CareRoutineSectionProps,
+  DefaultField,
+  DefaultFieldInput,
   SpeciesSuggestion,
 } from "@/components/reptile-form-sheet.types";
 import {
@@ -57,8 +59,10 @@ export const SEX_VALUES: Animal["sex"][] = ["unknown", "male", "female"];
 
 export const FROZEN_TAGS = ["true", "false"] as const;
 type FrozenTag = (typeof FROZEN_TAGS)[number];
-const frozenTag = (frozen: boolean | undefined): FrozenTag | undefined =>
-  frozen === undefined ? undefined : frozen ? "true" : "false";
+const frozenTag = (frozen: boolean | undefined): FrozenTag | undefined => {
+  if (frozen === undefined) return undefined;
+  return frozen ? "true" : "false";
+};
 
 export const SPECIES_SUGGESTION_LIMIT = 5;
 
@@ -92,20 +96,10 @@ function addAnimalOrDiscardPhoto(record: Animal, managedPhoto?: string) {
 type Translate = ReturnType<typeof useTranslation>["t"];
 type ClockTime = { hour: number; minute: number };
 
-type DefaultFieldInput<T extends string> = {
-  label: string;
-  hint: string;
-  options: readonly T[];
-  describe: (value: T) => string;
-  inherited: T | undefined;
-  value: T | undefined;
-  onChange: (value: T | undefined) => void;
-};
-
 function defaultField<T extends string>(
   t: Translate,
   input: DefaultFieldInput<T>,
-) {
+): DefaultField<T> {
   return {
     ...input,
     ...defaultOptionRows(
@@ -532,7 +526,6 @@ export function useReptileForm(animal?: Animal) {
   const namespace = animal ? "editReptile" : "newReptile";
 
   return {
-    animal,
     namespace,
     title: t(`${namespace}.title`),
     saveLabel: t(`${namespace}.save`),
@@ -588,6 +581,7 @@ export function useReptileForm(animal?: Animal) {
     setFeedingDays: feeding.setDays,
     feedingValid,
     feedingReminder: feeding.reminder,
+    feedingReminderA11yLabel: `${t("feedingSchedule.section")}: ${t("reminders.enabled")}`,
     feedingFooter,
     handleFeedingReminder: feeding.handleReminder,
     routines: {

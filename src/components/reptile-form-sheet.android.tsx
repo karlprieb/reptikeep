@@ -50,6 +50,7 @@ import type { ScheduleSelection } from "@/utils/schedule";
 import { MenuField, SwitchRow } from "@/components/form-sheet";
 import type {
   CareRoutineSectionProps,
+  DefaultField,
   ReptileFormSheetProps,
   SpeciesSuggestion,
 } from "@/components/reptile-form-sheet.types";
@@ -57,7 +58,7 @@ import {
   useReptileForm,
   type ReptileFormController,
 } from "@/hooks/use-reptile-form";
-import { fromDefaultOption, type OptionRow } from "@/utils/form-sheet-shared";
+import { fromDefaultOption } from "@/utils/form-sheet-shared";
 import { scheduleOptionRows } from "@/utils/schedule";
 import { Radius, Spacing, StackAboveFontScale } from "@/constants/theme";
 import { composeTextStyle } from "@/constants/type-font-compose";
@@ -118,15 +119,15 @@ function IdentitySection({ form, theme, iconSize }: SectionProps) {
   const nameText = useNativeState(form.name);
   const commonNameText = useNativeState(form.commonName);
   const scientificNameText = useNativeState(form.scientificName);
-  useEffect(() => nameText.set(form.name), [form.name, nameText]);
-  useEffect(
-    () => commonNameText.set(form.commonName),
-    [form.commonName, commonNameText],
-  );
-  useEffect(
-    () => scientificNameText.set(form.scientificName),
-    [form.scientificName, scientificNameText],
-  );
+  useEffect(() => {
+    nameText.set(form.name);
+  }, [form.name, nameText]);
+  useEffect(() => {
+    commonNameText.set(form.commonName);
+  }, [form.commonName, commonNameText]);
+  useEffect(() => {
+    scientificNameText.set(form.scientificName);
+  }, [form.scientificName, scientificNameText]);
 
   return (
     <Section>
@@ -239,7 +240,7 @@ function FeedingSection({ form, theme, iconSize }: SectionProps) {
           />
           <SwitchRow
             label={t("reminders.enabled")}
-            accessibilityLabel={`${t("feedingSchedule.section")}: ${t("reminders.enabled")}`}
+            accessibilityLabel={form.feedingReminderA11yLabel}
             checked={form.feedingReminder}
             onCheckedChange={form.handleFeedingReminder}
             theme={theme}
@@ -310,13 +311,7 @@ function DefaultMenuField<T extends string>({
   theme,
   iconSize,
 }: {
-  field: {
-    label: string;
-    hint: string;
-    rows: OptionRow<T | "inherit">[];
-    summary: string;
-    onChange: (value: T | undefined) => void;
-  };
+  field: DefaultField<T>;
   theme: FormTheme;
   iconSize: number;
 }) {
