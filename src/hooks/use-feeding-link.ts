@@ -1,4 +1,4 @@
-import { useSelector as useValue } from "@legendapp/state/react";
+import { useValue } from "@legendapp/state/react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 

@@ -1,4 +1,4 @@
-import { useSelector as useValue } from "@legendapp/state/react";
+import { useValue } from "@legendapp/state/react";
 
 import { AddWeightSheet } from "@/components/add-weight-sheet";
 import { AnimalNotFound, useAnimalRoute } from "@/components/animal-route";
