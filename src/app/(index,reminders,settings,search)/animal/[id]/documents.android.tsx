@@ -126,7 +126,7 @@ function DocumentRow({
                 source={MORE_VERT_ICON}
                 tint={theme.textMuted}
                 size={iconSize}
-                contentDescription={t("documents.actions")}
+                contentDescription={t("a11y.documents.actions")}
               />
             </IconButton>
           </DropdownMenu.Trigger>
