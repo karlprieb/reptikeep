@@ -18,6 +18,7 @@ jest.mock("@/utils/animal-document-storage", () => ({
       this.size = mockSize;
     }
   },
+  UnsupportedDocumentError: class UnsupportedDocumentError extends Error {},
   MAX_DOCUMENT_BYTES: 10 * 1024 * 1024,
   inspectDocumentSource: jest.fn(),
   importAnimalDocument: jest.fn(),
@@ -98,10 +99,33 @@ describe("useMedicalForm", () => {
     expect(result.current.error).toMatch(/11 MB/);
 
     jest.mocked(storage.inspectDocumentSource).mockImplementation(() => {
-      throw new Error("unsupported");
+      throw new storage.UnsupportedDocumentError("unsupported");
     });
     await act(() => result.current.handlePickFiles());
     expect(result.current.error).toMatch(/isn't supported/);
+
+    jest.mocked(storage.inspectDocumentSource).mockImplementation(() => {
+      throw new Error("Document file is unreadable");
+    });
+    await act(() => result.current.handlePickFiles());
+    expect(result.current.error).toBe(
+      "That file couldn't be read. Try choosing it again.",
+    );
+  });
+
+  it("reports a picker that fails to open", async () => {
+    jest
+      .mocked(DocumentPicker.getDocumentAsync)
+      .mockRejectedValueOnce(new Error("activity gone"));
+    const { result } = await renderHook(() =>
+      useMedicalForm({ animalId: ANIMAL_ID }),
+    );
+    await act(() => result.current.handlePickFiles());
+
+    expect(result.current.error).toBe(
+      "Your files couldn't be opened. Try again.",
+    );
+    expect(result.current.documents).toEqual([]);
   });
 
   it("adds picked files without their extension and removes them by row", async () => {

@@ -74,11 +74,17 @@ export function useMedicalForm({
 
   const handlePickFiles = async () => {
     setDocumentError(undefined);
-    const result = await DocumentPicker.getDocumentAsync({
-      type: ["application/pdf", "image/*"],
-      copyToCacheDirectory: true,
-      multiple: true,
-    });
+    let result: DocumentPicker.DocumentPickerResult;
+    try {
+      result = await DocumentPicker.getDocumentAsync({
+        type: ["application/pdf", "image/*"],
+        copyToCacheDirectory: true,
+        multiple: true,
+      });
+    } catch {
+      setDocumentError(t("documentErrors.pickError"));
+      return;
+    }
     if (result.canceled) return;
 
     const additions: PickedDocument[] = [];
@@ -106,10 +112,7 @@ export function useMedicalForm({
     ]);
     if (firstError !== undefined) {
       setDocumentError(
-        describeDocumentError(t, firstError, {
-          tooLarge: "medicalForm.documentTooLarge",
-          unsupported: "medicalForm.unsupportedDocument",
-        }),
+        describeDocumentError(t, firstError, "medicalForm.documentTooLarge"),
       );
     }
   };
