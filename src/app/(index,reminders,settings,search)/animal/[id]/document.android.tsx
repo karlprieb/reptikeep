@@ -3,7 +3,6 @@ import {
   Column,
   DropdownMenu,
   DropdownMenuItem,
-  Host,
   Icon,
   OutlinedTextField,
   Text,
@@ -17,14 +16,8 @@ import {
   height,
   Shapes,
 } from "@expo/ui/jetpack-compose/modifiers";
-import { router } from "expo-router";
 import { useState } from "react";
-import {
-  Animated,
-  KeyboardAvoidingView,
-  useWindowDimensions,
-  View,
-} from "react-native";
+import { View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -32,21 +25,14 @@ import { AnimalNotFound } from "@/components/animal-route";
 import { ThemedText } from "@/components/themed-text";
 import {
   DateField,
-  FormSheetTopBar,
   MenuField,
   Section,
   SwitchRow,
+  FormScaffold,
 } from "@/components/form-sheet";
-import {
-  formSheetAndroidStyles as styles,
-  fieldColors,
-} from "@/constants/form-sheet-android";
-import {
-  ACTION_ICON_SIZE,
-  TOP_BAR_HEIGHT,
-  useScrollLift,
-} from "@/utils/form-sheet-shared";
-import { Radius, Spacing, StackAboveFontScale } from "@/constants/theme";
+import { fieldColors } from "@/constants/form-sheet-android";
+import { useActionIconSize } from "@/utils/form-sheet-shared";
+import { Radius, Spacing } from "@/constants/theme";
 import { composeTextStyle } from "@/constants/type-font-compose";
 import { useDocumentForm } from "@/hooks/use-document-form";
 import { useRouteDocument } from "@/hooks/use-route-document";
@@ -83,8 +69,6 @@ function DocumentFormSheet({
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const { t } = useTranslation();
-  const { fontScale } = useWindowDimensions();
-  const { lifted, onScroll } = useScrollLift();
 
   const titleText = useNativeState(document?.title ?? "");
   const [sourceMenuOpen, setSourceMenuOpen] = useState(false);
@@ -114,223 +98,186 @@ function DocumentFormSheet({
     onPickStart: () => setSourceMenuOpen(false),
   });
 
-  const iconSize = ACTION_ICON_SIZE * Math.min(fontScale, 2);
-  const horizontalInset = Spacing.md * Math.min(fontScale, StackAboveFontScale);
+  const iconSize = useActionIconSize();
 
   return (
-    <KeyboardAvoidingView
-      style={[styles.root, { backgroundColor: theme.bg }]}
-      behavior="padding"
+    <FormScaffold
+      topBar={{
+        namespace: "documents.form",
+        animalName,
+        editing: Boolean(document),
+        saveDisabled: !canSave,
+        onSave: () => void handleConfirm(),
+      }}
+      footer={
+        <>
+          {saveError ? (
+            <View
+              style={[
+                documentFormStyles.saveError,
+                { borderTopColor: theme.border, bottom: insets.bottom },
+              ]}
+            >
+              <ThemedText
+                accessibilityRole="alert"
+                accessibilityLiveRegion="assertive"
+                type="bodyS"
+                themeColor="danger"
+              >
+                {saveError}
+              </ThemedText>
+            </View>
+          ) : null}
+        </>
+      }
     >
-      <Animated.ScrollView
-        style={styles.scroll}
-        contentContainerStyle={{
-          paddingTop: insets.top + TOP_BAR_HEIGHT * Math.min(fontScale, 1.5),
-          paddingBottom: insets.bottom + Spacing["2xl"],
-          paddingHorizontal: horizontalInset,
-        }}
-        keyboardShouldPersistTaps="handled"
-        scrollEventThrottle={16}
-        onScroll={onScroll}
-      >
-        <Host
-          style={styles.host}
-          matchContents={{ horizontal: false, vertical: true }}
-          seedColor={theme.primary}
+      <Section footerColor={theme.danger} footer={fileError}>
+        <DropdownMenu
+          expanded={sourceMenuOpen}
+          onDismissRequest={() => setSourceMenuOpen(false)}
+          color={theme.surface}
         >
-          <Column
-            verticalArrangement={{ spacedBy: Spacing.xl }}
-            horizontalAlignment="start"
-            modifiers={[fillMaxWidth()]}
-          >
-            <Section footerColor={theme.danger} footer={fileError}>
-              <DropdownMenu
-                expanded={sourceMenuOpen}
-                onDismissRequest={() => setSourceMenuOpen(false)}
-                color={theme.surface}
+          <DropdownMenu.Trigger>
+            <Box
+              contentAlignment="center"
+              modifiers={[
+                fillMaxWidth(),
+                height(FILE_WELL_HEIGHT),
+                clip(Shapes.RoundedCorner(Radius.lg)),
+                background(theme.surfaceSunken),
+                clickable(() => setSourceMenuOpen(true)),
+              ]}
+            >
+              <Column
+                horizontalAlignment="center"
+                verticalArrangement={{ spacedBy: Spacing["2xs"] }}
               >
-                <DropdownMenu.Trigger>
-                  <Box
-                    contentAlignment="center"
-                    modifiers={[
-                      fillMaxWidth(),
-                      height(FILE_WELL_HEIGHT),
-                      clip(Shapes.RoundedCorner(Radius.lg)),
-                      background(theme.surfaceSunken),
-                      clickable(() => setSourceMenuOpen(true)),
-                    ]}
-                  >
-                    <Column
-                      horizontalAlignment="center"
-                      verticalArrangement={{ spacedBy: Spacing["2xs"] }}
+                <Icon
+                  source={
+                    fileDisplay
+                      ? EXTENSION_ICONS[fileDisplay.extension]
+                      : ADD_ICON
+                  }
+                  tint={theme.textSecondary}
+                  size={28}
+                  contentDescription={wellLabel}
+                />
+                {fileDisplay ? (
+                  <>
+                    <Text
+                      style={composeTextStyle("body")}
+                      color={theme.text}
+                      maxLines={1}
+                      overflow="ellipsis"
                     >
-                      <Icon
-                        source={
-                          fileDisplay
-                            ? EXTENSION_ICONS[fileDisplay.extension]
-                            : ADD_ICON
-                        }
-                        tint={theme.textSecondary}
-                        size={28}
-                        contentDescription={wellLabel}
-                      />
-                      {fileDisplay ? (
-                        <>
-                          <Text
-                            style={composeTextStyle("body")}
-                            color={theme.text}
-                            maxLines={1}
-                            overflow="ellipsis"
-                          >
-                            {fileDisplay.name}
-                          </Text>
-                          <Text
-                            style={composeTextStyle("data")}
-                            color={theme.textMuted}
-                          >
-                            {formatFileSize(fileDisplay.size)}
-                          </Text>
-                        </>
-                      ) : (
-                        <Text
-                          style={composeTextStyle("bodyS")}
-                          color={theme.textSecondary}
-                        >
-                          {t("documents.form.chooseFile")}
-                        </Text>
-                      )}
-                    </Column>
-                  </Box>
-                </DropdownMenu.Trigger>
-                <DropdownMenu.Items>
-                  <DropdownMenuItem onClick={() => void handlePickFiles()}>
-                    <DropdownMenuItem.Text>
-                      <Text style={composeTextStyle("body")} color={theme.text}>
-                        {t("documents.form.source.files")}
-                      </Text>
-                    </DropdownMenuItem.Text>
-                    <DropdownMenuItem.LeadingIcon>
-                      <Icon
-                        source={FOLDER_ICON}
-                        tint={theme.text}
-                        size={iconSize}
-                      />
-                    </DropdownMenuItem.LeadingIcon>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => void handlePickPhotos()}>
-                    <DropdownMenuItem.Text>
-                      <Text style={composeTextStyle("body")} color={theme.text}>
-                        {t("documents.form.source.photos")}
-                      </Text>
-                    </DropdownMenuItem.Text>
-                    <DropdownMenuItem.LeadingIcon>
-                      <Icon
-                        source={PHOTO_ICON}
-                        tint={theme.text}
-                        size={iconSize}
-                      />
-                    </DropdownMenuItem.LeadingIcon>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => void handlePickCamera()}>
-                    <DropdownMenuItem.Text>
-                      <Text style={composeTextStyle("body")} color={theme.text}>
-                        {t("documents.form.source.camera")}
-                      </Text>
-                    </DropdownMenuItem.Text>
-                    <DropdownMenuItem.LeadingIcon>
-                      <Icon
-                        source={PHOTO_CAMERA_ICON}
-                        tint={theme.text}
-                        size={iconSize}
-                      />
-                    </DropdownMenuItem.LeadingIcon>
-                  </DropdownMenuItem>
-                </DropdownMenu.Items>
-              </DropdownMenu>
-            </Section>
-
-            <Section title={t("documents.form.details")}>
-              <OutlinedTextField
-                value={titleText}
-                onValueChange={(value) => setTitle(value)}
-                colors={fieldColors(theme)}
-                keyboardOptions={{ capitalization: "sentences" }}
-                singleLine
-                modifiers={[fillMaxWidth()]}
-              >
-                <OutlinedTextField.Label>
-                  <Text>{t("documents.form.titleField")}</Text>
-                </OutlinedTextField.Label>
-              </OutlinedTextField>
-
-              {linkedToMedical ? (
+                      {fileDisplay.name}
+                    </Text>
+                    <Text
+                      style={composeTextStyle("data")}
+                      color={theme.textMuted}
+                    >
+                      {formatFileSize(fileDisplay.size)}
+                    </Text>
+                  </>
+                ) : (
+                  <Text
+                    style={composeTextStyle("bodyS")}
+                    color={theme.textSecondary}
+                  >
+                    {t("documents.form.chooseFile")}
+                  </Text>
+                )}
+              </Column>
+            </Box>
+          </DropdownMenu.Trigger>
+          <DropdownMenu.Items>
+            <DropdownMenuItem onClick={() => void handlePickFiles()}>
+              <DropdownMenuItem.Text>
                 <Text style={composeTextStyle("body")} color={theme.text}>
-                  {t("documents.form.linkedMedicalKind")}
+                  {t("documents.form.source.files")}
                 </Text>
-              ) : (
-                <MenuField
-                  label={t("documents.form.kindField")}
-                  value={kindLabel}
-                  theme={theme}
-                  iconSize={iconSize}
-                  items={kindOptions}
-                  onSelect={setKind}
+              </DropdownMenuItem.Text>
+              <DropdownMenuItem.LeadingIcon>
+                <Icon source={FOLDER_ICON} tint={theme.text} size={iconSize} />
+              </DropdownMenuItem.LeadingIcon>
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => void handlePickPhotos()}>
+              <DropdownMenuItem.Text>
+                <Text style={composeTextStyle("body")} color={theme.text}>
+                  {t("documents.form.source.photos")}
+                </Text>
+              </DropdownMenuItem.Text>
+              <DropdownMenuItem.LeadingIcon>
+                <Icon source={PHOTO_ICON} tint={theme.text} size={iconSize} />
+              </DropdownMenuItem.LeadingIcon>
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => void handlePickCamera()}>
+              <DropdownMenuItem.Text>
+                <Text style={composeTextStyle("body")} color={theme.text}>
+                  {t("documents.form.source.camera")}
+                </Text>
+              </DropdownMenuItem.Text>
+              <DropdownMenuItem.LeadingIcon>
+                <Icon
+                  source={PHOTO_CAMERA_ICON}
+                  tint={theme.text}
+                  size={iconSize}
                 />
-              )}
+              </DropdownMenuItem.LeadingIcon>
+            </DropdownMenuItem>
+          </DropdownMenu.Items>
+        </DropdownMenu>
+      </Section>
 
-              <SwitchRow
-                label={t("documents.form.knownIssueDate")}
-                checked={knownIssueDate}
-                onCheckedChange={setKnownIssueDate}
-                theme={theme}
-              />
-
-              {knownIssueDate ? (
-                <DateField
-                  label={t("documents.form.issueDate")}
-                  date={issueDate}
-                  onSelect={setIssueDate}
-                  theme={theme}
-                  iconSize={iconSize}
-                  confirmLabel={t("newReptile.save")}
-                  dismissLabel={t("newReptile.cancel")}
-                />
-              ) : null}
-            </Section>
-          </Column>
-        </Host>
-      </Animated.ScrollView>
-
-      <FormSheetTopBar
-        namespace="documents.form"
-        animalName={animalName}
-        editing={Boolean(document)}
-        saveDisabled={!canSave}
-        onCancel={() => router.back()}
-        onSave={() => void handleConfirm()}
-        lifted={lifted}
-        insetsTop={insets.top}
-        iconSize={iconSize}
-      />
-
-      {saveError ? (
-        <View
-          style={[
-            documentFormStyles.saveError,
-            { borderTopColor: theme.border, bottom: insets.bottom },
-          ]}
+      <Section title={t("documents.form.details")}>
+        <OutlinedTextField
+          value={titleText}
+          onValueChange={(value) => setTitle(value)}
+          colors={fieldColors(theme)}
+          keyboardOptions={{ capitalization: "sentences" }}
+          singleLine
+          modifiers={[fillMaxWidth()]}
         >
-          <ThemedText
-            accessibilityRole="alert"
-            accessibilityLiveRegion="assertive"
-            type="bodyS"
-            themeColor="danger"
-          >
-            {saveError}
-          </ThemedText>
-        </View>
-      ) : null}
-    </KeyboardAvoidingView>
+          <OutlinedTextField.Label>
+            <Text>{t("documents.form.titleField")}</Text>
+          </OutlinedTextField.Label>
+        </OutlinedTextField>
+
+        {linkedToMedical ? (
+          <Text style={composeTextStyle("body")} color={theme.text}>
+            {t("documents.form.linkedMedicalKind")}
+          </Text>
+        ) : (
+          <MenuField
+            label={t("documents.form.kindField")}
+            value={kindLabel}
+            theme={theme}
+            iconSize={iconSize}
+            items={kindOptions}
+            onSelect={setKind}
+          />
+        )}
+
+        <SwitchRow
+          label={t("documents.form.knownIssueDate")}
+          checked={knownIssueDate}
+          onCheckedChange={setKnownIssueDate}
+          theme={theme}
+        />
+
+        {knownIssueDate ? (
+          <DateField
+            label={t("documents.form.issueDate")}
+            date={issueDate}
+            onSelect={setIssueDate}
+            theme={theme}
+            iconSize={iconSize}
+            confirmLabel={t("newReptile.save")}
+            dismissLabel={t("newReptile.cancel")}
+          />
+        ) : null}
+      </Section>
+    </FormScaffold>
   );
 }
 

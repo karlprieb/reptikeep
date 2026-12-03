@@ -27,6 +27,7 @@ import {
   defaultMinSize,
   fillMaxWidth,
   menuAnchor,
+  onGloballyPositioned,
   padding,
   semantics,
   Shapes,
@@ -34,10 +35,20 @@ import {
   weight,
 } from "@expo/ui/jetpack-compose/modifiers";
 import { useEffect, useState } from "react";
-import { Animated, StatusBar, StyleSheet, View } from "react-native";
+import { router } from "expo-router";
+import {
+  Animated,
+  KeyboardAvoidingView,
+  type LayoutRectangle,
+  StatusBar,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+} from "react-native";
 import { useTranslation } from "react-i18next";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { Radius, Spacing } from "@/constants/theme";
+import { Radius, Spacing, StackAboveFontScale } from "@/constants/theme";
 import {
   EDGE_INSET,
   DATA_STYLE,
@@ -60,6 +71,9 @@ import {
   formSheetCopy,
   TITLE_LARGE,
   TOP_BAR_HEIGHT,
+  useScrollLift,
+  actionIconSize,
+  MAX_TOP_BAR_FONT_SCALE,
 } from "@/utils/form-sheet-shared";
 import { joinA11y } from "@/utils/a11y";
 
@@ -200,6 +214,99 @@ const topBarStyles = StyleSheet.create({
     width: "100%",
   },
 });
+
+const closeSheet = () => router.back();
+
+export type FormScaffoldProps = {
+  topBar: Omit<
+    FormSheetTopBarProps,
+    "lifted" | "insetsTop" | "iconSize" | "onCancel"
+  > & { onCancel?: () => void };
+  keyboardAvoiding?: boolean;
+  onContentLayout?: (layout: LayoutRectangle) => void;
+  composeOverlay?: React.ReactNode;
+  footer?: React.ReactNode;
+  children: React.ReactNode;
+};
+
+export function FormScaffold({
+  topBar,
+  keyboardAvoiding = true,
+  onContentLayout,
+  composeOverlay,
+  footer,
+  children,
+}: FormScaffoldProps) {
+  const theme = useTheme();
+  const insets = useSafeAreaInsets();
+  const { fontScale } = useWindowDimensions();
+  const { lifted, onScroll } = useScrollLift();
+  const iconSize = actionIconSize(fontScale);
+
+  const column = (
+    <Column
+      verticalArrangement={{ spacedBy: Spacing.xl }}
+      horizontalAlignment="start"
+      modifiers={[fillMaxWidth()]}
+    >
+      {children}
+    </Column>
+  );
+
+  return (
+    <KeyboardAvoidingView
+      style={[formSheetAndroidStyles.root, { backgroundColor: theme.bg }]}
+      behavior="padding"
+      enabled={keyboardAvoiding}
+    >
+      <Animated.ScrollView
+        style={formSheetAndroidStyles.scroll}
+        contentContainerStyle={{
+          paddingTop:
+            insets.top +
+            TOP_BAR_HEIGHT * Math.min(fontScale, MAX_TOP_BAR_FONT_SCALE),
+          paddingBottom: insets.bottom + Spacing["2xl"],
+          paddingHorizontal:
+            Spacing.md * Math.min(fontScale, StackAboveFontScale),
+        }}
+        keyboardShouldPersistTaps="handled"
+        scrollEventThrottle={16}
+        onScroll={onScroll}
+      >
+        <Host
+          style={formSheetAndroidStyles.host}
+          matchContents={{ horizontal: false, vertical: true }}
+          seedColor={theme.primary}
+        >
+          {onContentLayout || composeOverlay ? (
+            <Box
+              modifiers={[
+                fillMaxWidth(),
+                ...(onContentLayout
+                  ? [onGloballyPositioned(onContentLayout)]
+                  : []),
+              ]}
+            >
+              {column}
+              {composeOverlay}
+            </Box>
+          ) : (
+            column
+          )}
+        </Host>
+      </Animated.ScrollView>
+
+      <FormSheetTopBar
+        {...topBar}
+        onCancel={topBar.onCancel ?? closeSheet}
+        lifted={lifted}
+        insetsTop={insets.top}
+        iconSize={iconSize}
+      />
+      {footer}
+    </KeyboardAvoidingView>
+  );
+}
 
 export function Section({
   title,

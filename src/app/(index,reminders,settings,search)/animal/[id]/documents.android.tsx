@@ -18,13 +18,7 @@ import {
 } from "@expo/ui/jetpack-compose/modifiers";
 import { router } from "expo-router";
 import { useState } from "react";
-import {
-  Animated,
-  StatusBar,
-  StyleSheet,
-  useWindowDimensions,
-  View,
-} from "react-native";
+import { Animated, StatusBar, StyleSheet, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -32,10 +26,10 @@ import { AnimalNotFound } from "@/components/animal-route";
 import { EmptyState } from "@/components/empty-state";
 import { formSheetAndroidStyles as styles } from "@/constants/form-sheet-android";
 import {
-  ACTION_ICON_SIZE,
   TITLE_LARGE,
   TOP_BAR_HEIGHT,
   useScrollLift,
+  useActionIconSize,
 } from "@/utils/form-sheet-shared";
 import { DocumentKindIcons } from "@/constants/document-icons";
 import { Spacing } from "@/constants/theme";
@@ -187,7 +181,7 @@ export default function AnimalDocumentsScreen() {
   const scheme = useColorScheme();
   const insets = useSafeAreaInsets();
   const { t } = useTranslation();
-  const { fontScale } = useWindowDimensions();
+  const iconSize = useActionIconSize();
   const {
     animal,
     sections,
@@ -200,8 +194,6 @@ export default function AnimalDocumentsScreen() {
   const { lifted, onScroll } = useScrollLift();
 
   if (!animal) return <AnimalNotFound />;
-
-  const iconSize = ACTION_ICON_SIZE * Math.min(fontScale, 2);
 
   return (
     <View style={[styles.root, { backgroundColor: theme.bg }]}>
