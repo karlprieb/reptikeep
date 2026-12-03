@@ -119,6 +119,27 @@ function IdentitySection({ form, theme, iconSize }: SectionProps) {
   const nameText = useNativeState(form.name);
   const commonNameText = useNativeState(form.commonName);
   const scientificNameText = useNativeState(form.scientificName);
+  const commonNameSelection = useNativeState({
+    start: form.commonName.length,
+    end: form.commonName.length,
+  });
+  const scientificNameSelection = useNativeState({
+    start: form.scientificName.length,
+    end: form.scientificName.length,
+  });
+  const handleSelectSpecies = (species: ReptileSpecies) => {
+    const picked = form.handleSelectSpecies(species);
+    commonNameText.set(picked.commonName);
+    scientificNameText.set(picked.scientificName);
+    commonNameSelection.set({
+      start: picked.commonName.length,
+      end: picked.commonName.length,
+    });
+    scientificNameSelection.set({
+      start: picked.scientificName.length,
+      end: picked.scientificName.length,
+    });
+  };
   useEffect(() => {
     nameText.set(form.name);
   }, [form.name, nameText]);
@@ -152,20 +173,22 @@ function IdentitySection({ form, theme, iconSize }: SectionProps) {
 
       <SuggestionField
         value={commonNameText}
+        selection={commonNameSelection}
         onValueChange={form.handleCommonNameChange}
         label={t("reptileForm.commonName")}
         theme={theme}
         suggestions={form.suggestions.common}
-        onSelect={form.handleSelectSpecies}
+        onSelect={handleSelectSpecies}
       />
 
       <SuggestionField
         value={scientificNameText}
+        selection={scientificNameSelection}
         onValueChange={form.handleScientificNameChange}
         label={t("reptileForm.scientificName")}
         theme={theme}
         suggestions={form.suggestions.scientific}
-        onSelect={form.handleSelectSpecies}
+        onSelect={handleSelectSpecies}
       />
 
       <MenuField
@@ -754,6 +777,7 @@ function DateField({
 
 function SuggestionField({
   value,
+  selection,
   onValueChange,
   label,
   theme,
@@ -761,6 +785,7 @@ function SuggestionField({
   onSelect,
 }: {
   value: ReturnType<typeof useNativeState<string>>;
+  selection: ReturnType<typeof useNativeState<{ start: number; end: number }>>;
   onValueChange: (value: string) => void;
   label: string;
   theme: FormTheme;
@@ -775,6 +800,7 @@ function SuggestionField({
     >
       <OutlinedTextField
         value={value}
+        selection={selection}
         onValueChange={onValueChange}
         colors={fieldColors(theme)}
         keyboardOptions={{ capitalization: "words" }}

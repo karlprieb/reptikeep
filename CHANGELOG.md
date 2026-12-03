@@ -28,6 +28,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- On Android, choosing a species suggestion now leaves the cursor at the end of
+  the name instead of where it was before.
 - On Android, TalkBack now says what Cancel and Save do on every record
   form, naming the reptile the record is for.
 - Attaching several documents to a health record no longer drops all of

@@ -44,11 +44,17 @@ describe("useReptileForm", () => {
       secondary: "Ball Python",
     });
 
-    await act(() =>
-      result.current.handleSelectSpecies(
+    let picked:
+      ReturnType<typeof result.current.handleSelectSpecies> | undefined;
+    await act(() => {
+      picked = result.current.handleSelectSpecies(
         result.current.suggestions.scientific[0].species,
-      ),
-    );
+      );
+    });
+    expect(picked).toEqual({
+      commonName: "Ball Python",
+      scientificName: "Python regius",
+    });
     expect(result.current.commonName).toBe("Ball Python");
     expect(result.current.suggestions.common).toEqual([]);
   });
