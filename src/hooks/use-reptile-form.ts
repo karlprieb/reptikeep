@@ -135,10 +135,15 @@ function useSpeciesFields(
     : searchScientificName(scientificName).slice(0, SPECIES_SUGGESTION_LIMIT);
 
   const handleSelectSpecies = (species: ReptileSpecies) => {
-    setCommonName(species.commonNames[language]);
-    setScientificName(species.scientificName);
+    const picked = {
+      commonName: species.commonNames[language],
+      scientificName: species.scientificName,
+    };
+    setCommonName(picked.commonName);
+    setScientificName(picked.scientificName);
     setCommonSuggestionsDismissed(true);
     setScientificSuggestionsDismissed(true);
+    return picked;
   };
 
   return {
