@@ -58,7 +58,11 @@ import {
   useReptileForm,
   type ReptileFormController,
 } from "@/hooks/use-reptile-form";
-import { fromDefaultOption } from "@/utils/form-sheet-shared";
+import {
+  fromDefaultOption,
+  actionIconSize,
+  MAX_TOP_BAR_FONT_SCALE,
+} from "@/utils/form-sheet-shared";
 import { scheduleOptionRows } from "@/utils/schedule";
 import { Radius, Spacing, StackAboveFontScale } from "@/constants/theme";
 import { composeTextStyle } from "@/constants/type-font-compose";
@@ -76,7 +80,6 @@ import CAMERA_ICON from "@/assets/images/icons/photo-camera.xml";
 
 const TOP_BAR_HEIGHT = 64;
 const EDGE_INSET = 4;
-const ACTION_ICON_SIZE = 24;
 const PHOTO_SIZE = 112;
 const LIFT_RANGE = 8;
 
@@ -490,7 +493,7 @@ export function ReptileFormSheet({ animal }: ReptileFormSheetProps) {
   const { fontScale } = useWindowDimensions();
   const [scrollY] = useState(() => new Animated.Value(0));
 
-  const iconSize = ACTION_ICON_SIZE * Math.min(fontScale, 2);
+  const iconSize = actionIconSize(fontScale);
   const horizontalInset = Spacing.md * Math.min(fontScale, StackAboveFontScale);
   const lifted = scrollY.interpolate({
     inputRange: [0, LIFT_RANGE],
@@ -513,7 +516,9 @@ export function ReptileFormSheet({ animal }: ReptileFormSheetProps) {
         contentContainerStyle={[
           styles.formScrollContent,
           {
-            paddingTop: insets.top + TOP_BAR_HEIGHT * Math.min(fontScale, 1.5),
+            paddingTop:
+              insets.top +
+              TOP_BAR_HEIGHT * Math.min(fontScale, MAX_TOP_BAR_FONT_SCALE),
             paddingBottom: insets.bottom + Spacing["2xl"],
             paddingHorizontal: horizontalInset,
           },

@@ -1,7 +1,7 @@
 import { router } from "expo-router";
 import type { TFunction } from "i18next";
 import { useState } from "react";
-import { Animated } from "react-native";
+import { Animated, useWindowDimensions } from "react-native";
 
 export function useDraft<T extends object>(
   initial: () => T,
@@ -104,6 +104,18 @@ export function fromDefaultOption<T extends string>(
 
 export const TOP_BAR_HEIGHT = 64;
 export const ACTION_ICON_SIZE = 24;
+
+export const MAX_ICON_FONT_SCALE = 2;
+export const MAX_TOP_BAR_FONT_SCALE = 1.5;
+
+export function actionIconSize(fontScale: number) {
+  return ACTION_ICON_SIZE * Math.min(fontScale, MAX_ICON_FONT_SCALE);
+}
+
+export function useActionIconSize() {
+  const { fontScale } = useWindowDimensions();
+  return actionIconSize(fontScale);
+}
 
 export const TITLE_LARGE = {
   fontFamily: "Solway-Bold",

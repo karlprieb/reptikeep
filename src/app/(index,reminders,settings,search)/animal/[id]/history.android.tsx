@@ -39,7 +39,11 @@ import { ActivityTypeFilter } from "@/components/activity-type-filter";
 import { AddActivitySheet } from "@/components/add-activity-sheet";
 import { AnimalNotFound, useAnimalRoute } from "@/components/animal-route";
 import { EmptyStateContent } from "@/components/empty-state";
-import { ACTION_ICON_SIZE, TOP_BAR_HEIGHT } from "@/utils/form-sheet-shared";
+import {
+  TOP_BAR_HEIGHT,
+  useActionIconSize,
+  MAX_TOP_BAR_FONT_SCALE,
+} from "@/utils/form-sheet-shared";
 import { Radius, Spacing, StackAboveFontScale } from "@/constants/theme";
 import { composeTextStyle } from "@/constants/type-font-compose";
 import { useAddActivity } from "@/hooks/use-add-activity";
@@ -204,10 +208,9 @@ export default function AnimalHistoryScreen() {
     openCustomRange: pushCustomRange,
   } = useHistoryFilters(id);
   const addActivity = useAddActivity(animal?.id);
+  const iconSize = useActionIconSize();
 
   if (!animal) return <AnimalNotFound />;
-
-  const iconSize = ACTION_ICON_SIZE * Math.min(fontScale, 2);
   const setPreset = (next: RangePreset) => {
     setMenuOpen(false);
     applyPreset(next);
@@ -239,7 +242,7 @@ export default function AnimalHistoryScreen() {
   );
 
   const contentPaddingTop =
-    insets.top + TOP_BAR_HEIGHT * Math.min(fontScale, 1.5);
+    insets.top + TOP_BAR_HEIGHT * Math.min(fontScale, MAX_TOP_BAR_FONT_SCALE);
 
   return (
     <View style={[historyStyles.root, { backgroundColor: theme.bg }]}>

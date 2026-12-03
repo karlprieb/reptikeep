@@ -15,13 +15,7 @@ import {
 } from "@expo/ui/jetpack-compose/modifiers";
 import { router } from "expo-router";
 import { useState } from "react";
-import {
-  Animated,
-  StatusBar,
-  StyleSheet,
-  useWindowDimensions,
-  View,
-} from "react-native";
+import { Animated, StatusBar, StyleSheet, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -29,9 +23,9 @@ import { AddActivitySheet } from "@/components/add-activity-sheet";
 import { AnimalDetail } from "@/components/animal-detail";
 import { AnimalNotFound, useAnimalRoute } from "@/components/animal-route";
 import {
-  ACTION_ICON_SIZE,
   TOP_BAR_HEIGHT,
   useScrollLift,
+  useActionIconSize,
 } from "@/utils/form-sheet-shared";
 import { Spacing } from "@/constants/theme";
 import { useAddActivity } from "@/hooks/use-add-activity";
@@ -57,14 +51,12 @@ export default function AnimalDetailScreen() {
   const { t } = useTranslation();
   const { id, animal } = useAnimalRoute();
   const addActivity = useAddActivity(animal?.id);
-  const { fontScale } = useWindowDimensions();
+  const iconSize = useActionIconSize();
   const [menuOpen, setMenuOpen] = useState(false);
   const { lifted, onScroll } = useScrollLift();
   const actions = useAnimalScreenActions(id, animal);
 
   if (!animal) return <AnimalNotFound />;
-
-  const iconSize = ACTION_ICON_SIZE * Math.min(fontScale, 2);
   const toolbarIconTint = animal.photo ? ON_PHOTO_ICON : theme.text;
   const closeMenuThen = (action: () => void) => () => {
     setMenuOpen(false);

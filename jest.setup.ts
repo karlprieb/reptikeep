@@ -591,14 +591,16 @@ jest.mock("@expo/ui/jetpack-compose", () => {
 
   function ComposeButton({
     onClick,
+    enabled = true,
     modifiers,
     children,
-  }: MockSlotProps & { onClick?: () => void }) {
+  }: MockSlotProps & { onClick?: () => void; enabled?: boolean }) {
     return React.createElement(
       Pressable,
       {
         testID: "expo-ui-button",
         accessibilityRole: "button",
+        disabled: !enabled,
         onPress: onClick,
         ...a11yProps(modifiers),
       },
@@ -608,13 +610,15 @@ jest.mock("@expo/ui/jetpack-compose", () => {
 
   function IconButton({
     onClick,
+    enabled = true,
     children,
-  }: MockSlotProps & { onClick?: () => void }) {
+  }: MockSlotProps & { onClick?: () => void; enabled?: boolean }) {
     return React.createElement(
       Pressable,
       {
         testID: "expo-ui-icon-button",
         accessibilityRole: "button",
+        disabled: !enabled,
         onPress: onClick,
       },
       children,
@@ -639,13 +643,15 @@ jest.mock("@expo/ui/jetpack-compose", () => {
 
   function TextButton({
     onClick,
+    enabled = true,
     children,
-  }: MockSlotProps & { onClick?: () => void }) {
+  }: MockSlotProps & { onClick?: () => void; enabled?: boolean }) {
     return React.createElement(
       Pressable,
       {
         testID: "expo-ui-text-button",
         accessibilityRole: "button",
+        disabled: !enabled,
         onPress: onClick,
       },
       children,
@@ -679,7 +685,7 @@ jest.mock("@expo/ui/jetpack-compose", () => {
     return React.createElement(View, null, children);
   };
 
-  return {
+  const exportsMap = {
     Host,
     Box,
     Column,
@@ -694,6 +700,52 @@ jest.mock("@expo/ui/jetpack-compose", () => {
     RNHostView: container("expo-ui-rn-host-view"),
     useNativeState,
   };
+
+  const genericNames = new Set([
+    "CircularProgressIndicator",
+    "DatePickerDialog",
+    "DropdownMenu",
+    "DropdownMenuItem",
+    "ExposedDropdownMenu",
+    "ExposedDropdownMenuBox",
+    "ExtendedFloatingActionButton",
+    "FilterChip",
+    "FloatingActionButton",
+    "HorizontalDivider",
+    "LazyColumn",
+    "ListItem",
+    "ModalBottomSheet",
+    "OutlinedButton",
+    "OutlinedTextField",
+    "SegmentedButton",
+    "Shape",
+    "SingleChoiceSegmentedButtonRow",
+    "Snackbar",
+    "SnackbarHost",
+    "Switch",
+    "TimePickerDialog",
+  ]);
+  const generics = new Map<string, unknown>();
+  function generic(name: string): unknown {
+    const cached = generics.get(name);
+    if (cached) return cached;
+    const component = container(`expo-ui-${name}`);
+    const proxy = new Proxy(component, {
+      get: (target, key) =>
+        typeof key === "string" && /^[A-Z]/.test(key) && !(key in target)
+          ? generic(`${name}-${key}`)
+          : Reflect.get(target, key),
+    });
+    generics.set(name, proxy);
+    return proxy;
+  }
+
+  return new Proxy(exportsMap, {
+    get: (target, key) =>
+      typeof key === "string" && genericNames.has(key) && !(key in target)
+        ? generic(key)
+        : Reflect.get(target, key),
+  });
 });
 
 jest.mock("@expo/ui/jetpack-compose/modifiers", () => {

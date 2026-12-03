@@ -39,10 +39,11 @@ import {
   DATA_STYLE,
 } from "@/constants/form-sheet-android";
 import {
-  ACTION_ICON_SIZE,
   TITLE_LARGE,
   TOP_BAR_HEIGHT,
   useScrollLift,
+  useActionIconSize,
+  MAX_TOP_BAR_FONT_SCALE,
 } from "@/utils/form-sheet-shared";
 import { ActivityIcons } from "@/constants/activity-icons";
 import { CategoryColors, Spacing } from "@/constants/theme";
@@ -90,7 +91,7 @@ export function ActivityDetailSheet({
   } = useActivityDetail(entry, animalName);
 
   const badgeSize = scaledBadge(BADGE_DIAMETER, fontScale, BADGE_MAX_SCALE);
-  const iconSize = ACTION_ICON_SIZE * Math.min(fontScale, 2);
+  const iconSize = useActionIconSize();
   const horizontalInset = Spacing.md * Math.min(fontScale, 1.6);
 
   const handleEdit = () => {
@@ -108,7 +109,9 @@ export function ActivityDetailSheet({
       <Animated.ScrollView
         style={styles.scroll}
         contentContainerStyle={{
-          paddingTop: insets.top + TOP_BAR_HEIGHT * Math.min(fontScale, 1.5),
+          paddingTop:
+            insets.top +
+            TOP_BAR_HEIGHT * Math.min(fontScale, MAX_TOP_BAR_FONT_SCALE),
           paddingBottom: insets.bottom + Spacing["2xl"],
           paddingHorizontal: horizontalInset,
         }}
