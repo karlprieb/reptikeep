@@ -90,8 +90,7 @@
     ],
     "experiments": {
       "typedRoutes": true,
-      "reactCompiler": true,
-      "noxcturnalTransformWorker": true
+      "reactCompiler": true
     }
   }
 }
