@@ -21,17 +21,20 @@ import {
   size,
   weight,
 } from "@expo/ui/jetpack-compose/modifiers";
-import { useCallback, useRef } from "react";
-import { StyleSheet, View, type ImageSourcePropType } from "react-native";
-import Swipeable, {
-  type SwipeableMethods,
-} from "react-native-gesture-handler/ReanimatedSwipeable";
+import { useCallback, useState } from "react";
+import { StyleSheet, View } from "react-native";
 import { useTranslation } from "react-i18next";
 
 import type {
   ActivityHistoryListProps,
   ActivityPanelProps,
 } from "@/components/activity-timeline.types";
+import {
+  Actions,
+  SwipeActions,
+  SwipeActionButton,
+  SWIPE_ACTION_WIDTH,
+} from "@/components/compose-swipe-actions";
 import { EmptyStateContent } from "@/components/empty-state";
 import { CategoryColors, Radius, Spacing, type Theme } from "@/constants/theme";
 import { ActivityIcons } from "@/constants/activity-icons";
@@ -52,51 +55,11 @@ import TRENDING_FLAT_ICON from "@/assets/images/icons/trending-flat.xml";
 import TRENDING_UP_ICON from "@/assets/images/icons/trending-up.xml";
 
 const SYMBOL_RATIO = 0.6;
-const SWIPE_ACTION_WIDTH = 96;
-
 const DIRECTION_ICON = {
   up: TRENDING_UP_ICON,
   down: TRENDING_DOWN_ICON,
   flat: TRENDING_FLAT_ICON,
 };
-
-function SwipeAction({
-  icon,
-  label,
-  backgroundColor: bg,
-  contentColor,
-  rowHeight,
-  onPress,
-}: {
-  icon: ImageSourcePropType;
-  label: string;
-  backgroundColor: string;
-  contentColor: string;
-  rowHeight: number;
-  onPress: () => void;
-}) {
-  return (
-    <Host
-      style={{ width: SWIPE_ACTION_WIDTH, height: rowHeight }}
-      matchContents={false}
-    >
-      <Box
-        contentAlignment="center"
-        modifiers={[fillMaxSize(), background(bg), clickable(onPress)]}
-      >
-        <Column
-          horizontalAlignment="center"
-          verticalArrangement={{ spacedBy: Spacing["2xs"] }}
-        >
-          <Icon source={icon} tint={contentColor} size={20} />
-          <Text style={composeTextStyle("bodyS")} color={contentColor}>
-            {label}
-          </Text>
-        </Column>
-      </Box>
-    </Host>
-  );
-}
 
 type ActivityRowProps = {
   entry: AnimalActivity;
@@ -123,17 +86,26 @@ function ActivityRow({
   rowBackground,
   edgeToEdge = false,
 }: ActivityRowProps) {
-  const swipeableRef = useRef<SwipeableMethods>(null);
+  const [closeToken, setCloseToken] = useState(0);
   const row = useActivityRow(entry, previous, unit);
   const { typeName, date, detail, flagged, change } = row;
 
+  const closeRow = () => {
+    setCloseToken((token) => token + 1);
+  };
+
+  const openDetail = () => {
+    closeRow();
+    row.openDetail();
+  };
+
   const openEdit = () => {
-    swipeableRef.current?.close();
+    closeRow();
     row.openEdit();
   };
 
   const confirmDelete = () => {
-    swipeableRef.current?.close();
+    closeRow();
     row.confirmDelete();
   };
 
@@ -199,44 +171,39 @@ function ActivityRow({
         <View style={[styles.divider, { backgroundColor: theme.border }]} />
       ) : null}
 
-      <Swipeable
-        ref={swipeableRef}
-        overshootLeft={false}
-        overshootRight={false}
-        renderLeftActions={() => (
-          <SwipeAction
-            icon={MODE_EDIT_ICON}
-            label={row.editLabel}
-            backgroundColor={theme.primary}
-            contentColor={theme.onPrimary}
-            rowHeight={rowHeight}
-            onPress={openEdit}
-          />
-        )}
-        renderRightActions={() => (
-          <SwipeAction
-            icon={DELETE_ICON}
-            label={row.deleteLabel}
-            backgroundColor={theme.danger}
-            contentColor={theme.onPrimary}
-            rowHeight={rowHeight}
-            onPress={confirmDelete}
-          />
-        )}
+      <Host
+        style={{
+          width: "100%",
+          height: rowHeight,
+          backgroundColor: rowBackground,
+        }}
+        matchContents={false}
       >
-        <Host
-          style={{
-            width: "100%",
-            height: rowHeight,
-            backgroundColor: rowBackground,
-          }}
-          matchContents={false}
-        >
+        <SwipeActions revealWidth={SWIPE_ACTION_WIDTH} closeToken={closeToken}>
+          <Actions edge="leading">
+            <SwipeActionButton
+              icon={MODE_EDIT_ICON}
+              label={row.editLabel}
+              backgroundColor={theme.primary}
+              contentColor={theme.onPrimary}
+              onPress={openEdit}
+            />
+          </Actions>
+          <Actions edge="trailing">
+            <SwipeActionButton
+              icon={DELETE_ICON}
+              label={row.deleteLabel}
+              backgroundColor={theme.danger}
+              contentColor={theme.onPrimary}
+              onPress={confirmDelete}
+            />
+          </Actions>
           <Box
             contentAlignment="centerStart"
             modifiers={[
               fillMaxSize(),
-              clickable(row.openDetail, { indication: false }),
+              background(rowBackground),
+              clickable(openDetail, { indication: false }),
               padding(
                 edgeToEdge ? Spacing.lg : Spacing.md,
                 0,
@@ -306,8 +273,8 @@ function ActivityRow({
               )}
             </Row>
           </Box>
-        </Host>
-      </Swipeable>
+        </SwipeActions>
+      </Host>
     </View>
   );
 }

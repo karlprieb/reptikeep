@@ -1,5 +1,4 @@
 import "@/i18n";
-import "react-native-gesture-handler/jestSetup";
 
 type MockModifierList = { __modifier?: string; args?: unknown[] }[];
 type MockSlotProps = {
@@ -13,40 +12,20 @@ jest.mock(
   () => require("react-native-safe-area-context/jest/mock").default,
 );
 
-jest.mock("react-native-gesture-handler/ReanimatedSwipeable", () => {
+jest.mock("@/components/compose-swipe-actions", () => {
   const React = require("react");
-  const { View } = require("react-native");
+  const { Text, View } = require("react-native");
 
-  const ReanimatedSwipeable = React.forwardRef(function ReanimatedSwipeable(
-    props: {
-      children?: React.ReactNode;
-      renderLeftActions?: () => React.ReactNode;
-      renderRightActions?: () => React.ReactNode;
-    },
-    ref: React.ForwardedRef<{
-      close: () => void;
-      openLeft: () => void;
-      openRight: () => void;
-      reset: () => void;
-    }>,
-  ) {
-    React.useImperativeHandle(ref, () => ({
-      close: jest.fn(),
-      openLeft: jest.fn(),
-      openRight: jest.fn(),
-      reset: jest.fn(),
-    }));
-
-    return React.createElement(
-      View,
-      { testID: "swipeable-row" },
-      props.renderLeftActions?.(),
-      props.renderRightActions?.(),
-      props.children,
-    );
-  });
-
-  return { __esModule: true, default: ReanimatedSwipeable };
+  return {
+    __esModule: true,
+    SWIPE_ACTION_WIDTH: 96,
+    SwipeActions: ({ children }: { children?: React.ReactNode }) =>
+      React.createElement(View, null, children),
+    Actions: ({ children }: { children?: React.ReactNode }) =>
+      React.createElement(View, null, children),
+    SwipeActionButton: ({ label }: { label: string }) =>
+      React.createElement(Text, null, label),
+  };
 });
 
 jest.mock("expo-crypto", () => {

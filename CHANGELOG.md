@@ -28,6 +28,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- On Android, scrolling an activity or reminder list no longer freezes when
+  your finger lands on a row and swipes at an angle. A deliberate horizontal
+  swipe still reveals the edit and delete actions.
 - On Android, choosing a species suggestion now leaves the cursor at the end of
   the name instead of where it was before.
 - On Android, TalkBack now says what Cancel and Save do on every record

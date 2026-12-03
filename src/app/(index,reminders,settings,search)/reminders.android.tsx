@@ -14,6 +14,7 @@ import {
   background,
   clickable,
   clip,
+  fillMaxHeight,
   fillMaxWidth,
   padding,
   semantics,
@@ -21,15 +22,18 @@ import {
   size,
   weight,
 } from "@expo/ui/jetpack-compose/modifiers";
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { Animated, StyleSheet, View } from "react-native";
-import Swipeable, {
-  type SwipeableMethods,
-} from "react-native-gesture-handler/ReanimatedSwipeable";
 import { useTranslation } from "react-i18next";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { EmptyState } from "@/components/empty-state";
+import {
+  Actions,
+  SwipeActions,
+  SwipeActionButton,
+  SWIPE_ACTION_WIDTH,
+} from "@/components/compose-swipe-actions";
 import { BAR_HEIGHT, MaterialAppBar } from "@/components/material-app-bar";
 import { ThemedText } from "@/components/themed-text";
 import { CategoryColors, Radius, Spacing, type Theme } from "@/constants/theme";
@@ -62,51 +66,8 @@ const ROUTINE_ICONS: Record<ReminderRoutine, typeof CALENDAR_ICON> = {
 const SYMBOL_RATIO = 0.6;
 const CHECKBOX_SYMBOL = 24;
 const CHECKBOX_HIT = 48;
-const SWIPE_ACTION_WIDTH = 96;
 
 type RowMetrics = ReturnType<typeof useReminderRowMetrics>;
-
-function SwipeAction({
-  icon,
-  label,
-  backgroundColor: bg,
-  contentColor,
-  rowHeight,
-  onPress,
-}: {
-  icon: typeof CALENDAR_ICON;
-  label: string;
-  backgroundColor: string;
-  contentColor: string;
-  rowHeight: number;
-  onPress: () => void;
-}) {
-  return (
-    <Host
-      style={{ width: SWIPE_ACTION_WIDTH, height: rowHeight }}
-      matchContents={false}
-    >
-      <Box
-        contentAlignment="center"
-        modifiers={[
-          size(SWIPE_ACTION_WIDTH, rowHeight),
-          background(bg),
-          clickable(onPress),
-        ]}
-      >
-        <Column
-          horizontalAlignment="center"
-          verticalArrangement={{ spacedBy: Spacing["2xs"] }}
-        >
-          <Icon source={icon} tint={contentColor} size={20} />
-          <Text style={composeTextStyle("bodyS")} color={contentColor}>
-            {label}
-          </Text>
-        </Column>
-      </Box>
-    </Host>
-  );
-}
 
 type ReminderRowProps = {
   reminder: CareReminder;
@@ -126,17 +87,26 @@ function ReminderRow({
   onStopReminding,
 }: ReminderRowProps) {
   const { t } = useTranslation();
-  const swipeableRef = useRef<SwipeableMethods>(null);
+  const [closeToken, setCloseToken] = useState(0);
   const row = useReminderRow(reminder, state);
   const { badgeSize, badgeSymbolSize, stacked, rowHeight } = metrics;
 
+  const closeRow = () => {
+    setCloseToken((token) => token + 1);
+  };
+
+  const openDetail = () => {
+    closeRow();
+    row.openDetail();
+  };
+
   const openEdit = () => {
-    swipeableRef.current?.close();
+    closeRow();
     row.openEdit();
   };
 
   const stopReminding = () => {
-    swipeableRef.current?.close();
+    closeRow();
     onStopReminding();
   };
 
@@ -190,51 +160,50 @@ function ReminderRow({
         <View style={[styles.divider, { backgroundColor: theme.border }]} />
       ) : null}
 
-      <Swipeable
-        ref={swipeableRef}
-        overshootLeft={false}
-        overshootRight={false}
-        renderLeftActions={() => (
-          <SwipeAction
-            icon={CALENDAR_ICON}
-            label={t("reminders.swipe.schedule")}
-            backgroundColor={theme.primary}
-            contentColor={theme.onPrimary}
-            rowHeight={rowHeight}
-            onPress={openEdit}
-          />
-        )}
-        renderRightActions={() => (
-          <SwipeAction
-            icon={NOTIFICATIONS_OFF_ICON}
-            label={t("reminders.swipe.mute")}
-            backgroundColor={theme.danger}
-            contentColor={theme.onPrimary}
-            rowHeight={rowHeight}
-            onPress={stopReminding}
-          />
-        )}
+      <Host
+        style={{
+          width: "100%",
+          height: rowHeight,
+          backgroundColor: theme.surface,
+        }}
+        matchContents={false}
+        seedColor={theme.primary}
       >
-        <Host
-          style={{
-            width: "100%",
-            height: rowHeight,
-            backgroundColor: theme.surface,
-          }}
-          matchContents={false}
-          seedColor={theme.primary}
-        >
+        <SwipeActions revealWidth={SWIPE_ACTION_WIDTH} closeToken={closeToken}>
+          <Actions edge="leading">
+            <SwipeActionButton
+              icon={CALENDAR_ICON}
+              label={t("reminders.swipe.schedule")}
+              backgroundColor={theme.primary}
+              contentColor={theme.onPrimary}
+              onPress={openEdit}
+            />
+          </Actions>
+          <Actions edge="trailing">
+            <SwipeActionButton
+              icon={NOTIFICATIONS_OFF_ICON}
+              label={t("reminders.swipe.mute")}
+              backgroundColor={theme.danger}
+              contentColor={theme.onPrimary}
+              onPress={stopReminding}
+            />
+          </Actions>
           <Row
             verticalAlignment="center"
             horizontalArrangement={{ spacedBy: Spacing.xs }}
-            modifiers={[fillMaxWidth(), padding(Spacing.md, 0, Spacing.md, 0)]}
+            modifiers={[
+              fillMaxWidth(),
+              fillMaxHeight(),
+              background(theme.surface),
+              padding(Spacing.md, 0, Spacing.md, 0),
+            ]}
           >
             <Row
               verticalAlignment="center"
               horizontalArrangement={{ spacedBy: Spacing.sm }}
               modifiers={[
                 weight(1),
-                clickable(row.openDetail),
+                clickable(openDetail),
                 semantics({
                   contentDescription: joinA11y([row.rowLabel, row.rowHint]),
                   role: "button",
@@ -307,8 +276,8 @@ function ReminderRow({
               />
             </IconButton>
           </Row>
-        </Host>
-      </Swipeable>
+        </SwipeActions>
+      </Host>
 
       {row.alreadyDone ? (
         <View style={styles.dialogHost} pointerEvents="box-none">

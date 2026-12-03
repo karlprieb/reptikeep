@@ -6,7 +6,6 @@ import {
   type Href,
 } from "expo-router";
 import * as Notifications from "expo-notifications";
-import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { useEffect } from "react";
 
 import "@/i18n";
@@ -55,10 +54,8 @@ export default function TabLayout() {
   }, []);
 
   return (
-    <GestureHandlerRootView style={{ flex: 1 }}>
-      <ThemeProvider value={colorScheme === "dark" ? DarkTheme : DefaultTheme}>
-        <AppTabs />
-      </ThemeProvider>
-    </GestureHandlerRootView>
+    <ThemeProvider value={colorScheme === "dark" ? DarkTheme : DefaultTheme}>
+      <AppTabs />
+    </ThemeProvider>
   );
 }
