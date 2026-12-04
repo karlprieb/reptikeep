@@ -73,7 +73,14 @@
     "tagline": "Feed. Shed. Repeat.",
     "version": "Version {{version}}",
     "repository": "GitHub repository",
-    "logoLabel": "ReptiKeep app logo"
+    "logoLabel": "ReptiKeep app logo",
+    "linksSection": "Links",
+    "legalSection": "Legal",
+    "website": "Website",
+    "reportIssue": "Report an issue",
+    "privacyPolicy": "Privacy Policy",
+    "terms": "Terms of Service",
+    "licenseFooter": "Open source · MIT License"
   },
   "defaults": {
     "section": "Logging defaults",
@@ -653,7 +660,11 @@
     },
     "about": {
       "openHint": "Opens information about ReptiKeep",
-      "repositoryHint": "Opens the ReptiKeep repository in GitHub or your browser"
+      "repositoryHint": "Opens the ReptiKeep repository in GitHub or your browser",
+      "websiteHint": "Opens the ReptiKeep website in your browser",
+      "reportIssueHint": "Opens the GitHub page for reporting a new issue in your browser",
+      "privacyHint": "Opens the ReptiKeep privacy policy in your browser",
+      "termsHint": "Opens the ReptiKeep terms of service in your browser"
     },
     "reptileForm": {
       "speciesSuggestion": {
