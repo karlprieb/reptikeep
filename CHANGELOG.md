@@ -35,6 +35,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the name instead of where it was before.
 - On Android, TalkBack now says what Cancel and Save do on every record
   form, naming the reptile the record is for.
+- On Android, the boxes on a reptile's page are now all the same height and
+  stay that way when a longer translated label wraps onto two lines.
+- On Android, the stat boxes and the food suggestion list no longer lose
+  their border around the rounded corners.
 - Attaching several documents to a health record no longer drops all of
   them when one file is too large or unsupported. The others are attached and
   the problem file is reported. Picking the same file twice attaches it once.

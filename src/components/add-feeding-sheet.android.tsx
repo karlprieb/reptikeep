@@ -7,7 +7,6 @@ import {
 } from "@expo/ui/jetpack-compose";
 import {
   background,
-  border,
   clickable,
   clip,
   defaultMinSize,
@@ -35,7 +34,7 @@ import {
 } from "@/components/form-sheet";
 import { fieldColors } from "@/constants/form-sheet-android";
 import { useActionIconSize } from "@/utils/form-sheet-shared";
-import { Radius, Spacing } from "@/constants/theme";
+import { ComposeRingWidth, Radius, Spacing } from "@/constants/theme";
 import { composeTextStyle } from "@/constants/type-font-compose";
 import { useFeedingForm } from "@/hooks/use-feeding-form";
 import { useTheme } from "@/hooks/use-theme";
@@ -188,34 +187,47 @@ export function AddFeedingSheet({
                     alpha: 0.3,
                   }),
                   clip(Shapes.RoundedCorner(Radius.xs)),
-                  background(theme.surface),
-                  border(1, theme.border),
+                  background(theme.border),
+                  padding(
+                    ComposeRingWidth,
+                    ComposeRingWidth,
+                    ComposeRingWidth,
+                    ComposeRingWidth,
+                  ),
                 ]}
               >
-                {foodSuggestions.suggestions.map((option) => (
-                  <Box
-                    key={option}
-                    contentAlignment="centerStart"
-                    modifiers={[
-                      fillMaxWidth(),
-                      defaultMinSize({ minHeight: 48 }),
-                      clickable(() => foodSuggestions.select(option)),
-                      padding(Spacing.md, 0, Spacing.md, 0),
-                      semantics({
-                        contentDescription: [
-                          option,
-                          t("a11y.feedingForm.foodTypeSuggestion.hint"),
-                        ].join(", "),
-                        role: "button",
-                        mergeDescendants: true,
-                      }),
-                    ]}
-                  >
-                    <Text style={composeTextStyle("body")} color={theme.text}>
-                      {option}
-                    </Text>
-                  </Box>
-                ))}
+                <Column
+                  modifiers={[
+                    fillMaxWidth(),
+                    clip(Shapes.RoundedCorner(Radius.xs - ComposeRingWidth)),
+                    background(theme.surface),
+                  ]}
+                >
+                  {foodSuggestions.suggestions.map((option) => (
+                    <Box
+                      key={option}
+                      contentAlignment="centerStart"
+                      modifiers={[
+                        fillMaxWidth(),
+                        defaultMinSize({ minHeight: 48 }),
+                        clickable(() => foodSuggestions.select(option)),
+                        padding(Spacing.md, 0, Spacing.md, 0),
+                        semantics({
+                          contentDescription: [
+                            option,
+                            t("a11y.feedingForm.foodTypeSuggestion.hint"),
+                          ].join(", "),
+                          role: "button",
+                          mergeDescendants: true,
+                        }),
+                      ]}
+                    >
+                      <Text style={composeTextStyle("body")} color={theme.text}>
+                        {option}
+                      </Text>
+                    </Box>
+                  ))}
+                </Column>
               </Column>
             </>
           ) : null}

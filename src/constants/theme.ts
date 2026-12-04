@@ -228,6 +228,8 @@ export const Radius = {
   pill: 999,
 } as const;
 
+export const ComposeRingWidth = 1;
+
 export const MaxContentWidth = 800;
 
 export const StackAboveFontScale = 1.6;
