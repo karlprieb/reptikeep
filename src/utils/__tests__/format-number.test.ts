@@ -3,6 +3,7 @@ import {
   formatFileSize,
   formatPercent,
   formatSignedPercent,
+  formatAxisWeight,
   formatWeight,
   formatWeightDelta,
 } from "@/utils/format-number";
@@ -32,6 +33,16 @@ describe("formatWeight", () => {
   it("stops at two places, which is all an integer-gram record can claim", () => {
     expect(formatWeight(450, "lb")).toBe("0.99 lb");
     expect(formatWeight(7, "kg")).toBe("0.01 kg");
+  });
+});
+
+describe("formatAxisWeight", () => {
+  it("formats an already converted value without a unit", () => {
+    expect(formatAxisWeight(430)).toBe("430");
+  });
+
+  it("groups thousands", () => {
+    expect(formatAxisWeight(1340)).toBe("1,340");
   });
 });
 
@@ -103,6 +114,7 @@ describe("locale awareness", () => {
       expect(formatWeight(1340, "g")).toBe("1.340 g");
       expect(formatWeight(1340, "kg")).toBe("1,34 kg");
       expect(formatWeightDelta(-1240, "kg")).toBe("−1,24 kg");
+      expect(formatAxisWeight(1340)).toBe("1.340");
       expect(formatPercent(17.86)).toBe("17,9%");
       expect(formatFileSize(18223)).toBe("17,8 KB");
     } finally {
