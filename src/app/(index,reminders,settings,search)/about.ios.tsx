@@ -20,7 +20,7 @@ import {
 import { StyleSheet } from "react-native";
 import { useTranslation } from "react-i18next";
 
-import { useFormModifiers } from "@/components/form-sheet";
+import { FormSectionHeader, useFormModifiers } from "@/components/form-sheet";
 import { Spacing } from "@/constants/theme";
 import { typeStyle } from "@/constants/type-font";
 import { useAbout } from "@/hooks/use-about";
@@ -30,7 +30,15 @@ export default function AboutScreen() {
   const { t } = useTranslation();
   const theme = useTheme();
   const formModifiers = useFormModifiers();
-  const { version, logoUri, openRepository } = useAbout();
+  const {
+    version,
+    logoUri,
+    openWebsite,
+    openIssues,
+    openRepository,
+    openPrivacy,
+    openTerms,
+  } = useAbout();
 
   return (
     <Host style={styles.host} useViewportSizeMeasurement>
@@ -72,7 +80,31 @@ export default function AboutScreen() {
           </VStack>
         </Section>
 
-        <Section>
+        <Section
+          header={
+            <FormSectionHeader>{t("about.linksSection")}</FormSectionHeader>
+          }
+        >
+          <Button
+            label={t("about.website")}
+            systemImage="globe"
+            onPress={openWebsite}
+            modifiers={[
+              listRowBackground(theme.surface),
+              accessibilityHint(t("a11y.about.websiteHint")),
+              accessibilityAddTraits(["isLink"]),
+            ]}
+          />
+          <Button
+            label={t("about.reportIssue")}
+            systemImage="ant"
+            onPress={openIssues}
+            modifiers={[
+              listRowBackground(theme.surface),
+              accessibilityHint(t("a11y.about.reportIssueHint")),
+              accessibilityAddTraits(["isLink"]),
+            ]}
+          />
           <Button
             label={t("about.repository")}
             systemImage="chevron.left.forwardslash.chevron.right"
@@ -84,6 +116,45 @@ export default function AboutScreen() {
             ]}
           />
         </Section>
+
+        <Section
+          header={
+            <FormSectionHeader>{t("about.legalSection")}</FormSectionHeader>
+          }
+        >
+          <Button
+            label={t("about.privacyPolicy")}
+            systemImage="doc.text"
+            onPress={openPrivacy}
+            modifiers={[
+              listRowBackground(theme.surface),
+              accessibilityHint(t("a11y.about.privacyHint")),
+              accessibilityAddTraits(["isLink"]),
+            ]}
+          />
+          <Button
+            label={t("about.terms")}
+            systemImage="doc.text"
+            onPress={openTerms}
+            modifiers={[
+              listRowBackground(theme.surface),
+              accessibilityHint(t("a11y.about.termsHint")),
+              accessibilityAddTraits(["isLink"]),
+            ]}
+          />
+        </Section>
+
+        <VStack
+          modifiers={[
+            frame({ maxWidth: Infinity }),
+            padding({ vertical: Spacing.lg }),
+            listRowBackground(theme.bg),
+          ]}
+        >
+          <Text modifiers={[foregroundStyle(theme.textSecondary)]}>
+            {t("about.licenseFooter")}
+          </Text>
+        </VStack>
       </Form>
     </Host>
   );

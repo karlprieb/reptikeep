@@ -36,13 +36,25 @@ describe("About", () => {
     expect(screen.getByLabelText("ReptiKeep app logo")).toBeTruthy();
   });
 
-  it("opens the repository with the system URL handler", async () => {
+  it("shows the link groups and the license footer", async () => {
     const screen = await render(<AboutScreen />);
 
-    await fireEvent.press(screen.getByLabelText("GitHub repository"));
+    expect(screen.getByText("Links")).toBeTruthy();
+    expect(screen.getByText("Legal")).toBeTruthy();
+    expect(screen.getByText("Open source · MIT License")).toBeTruthy();
+  });
 
-    expect(Linking.openURL).toHaveBeenCalledWith(
-      "https://github.com/karlprieb/reptikeep",
-    );
+  it.each([
+    ["Website", "https://reptikeep.com/"],
+    ["Report an issue", "https://github.com/karlprieb/reptikeep/issues/new"],
+    ["GitHub repository", "https://github.com/karlprieb/reptikeep"],
+    ["Privacy Policy", "https://reptikeep.com/privacy-policy.html"],
+    ["Terms of Service", "https://reptikeep.com/terms.html"],
+  ])("opens %s with the system URL handler", async (label, url) => {
+    const screen = await render(<AboutScreen />);
+
+    await fireEvent.press(screen.getByLabelText(label));
+
+    expect(Linking.openURL).toHaveBeenCalledWith(url);
   });
 });

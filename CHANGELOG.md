@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- The About screen now links to the website, to a GitHub page for
+  reporting issues, to the source repository, and to the privacy policy
+  and terms. It also notes the app is open source under the MIT license.
 - Birthday notifications. Every reptile with a known birth date gets a
   notification at the daily reminder time on its birthday, and tapping it
   opens the reptile. On by default, with a toggle in Settings, and it never
