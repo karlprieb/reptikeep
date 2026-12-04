@@ -64,7 +64,38 @@
             "./public/fonts/Solway-Bold.ttf",
             "./public/fonts/Solway-ExtraBold.ttf",
             "./public/fonts/SpaceMono-Bold.ttf"
-          ]
+          ],
+          "android": {
+            "fonts": [
+              {
+                "fontFamily": "Solway-Bold",
+                "fontDefinitions": [
+                  {
+                    "path": "./public/fonts/Solway-Bold.ttf",
+                    "weight": 700
+                  }
+                ]
+              },
+              {
+                "fontFamily": "Solway-ExtraBold",
+                "fontDefinitions": [
+                  {
+                    "path": "./public/fonts/Solway-ExtraBold.ttf",
+                    "weight": 800
+                  }
+                ]
+              },
+              {
+                "fontFamily": "SpaceMono-Bold",
+                "fontDefinitions": [
+                  {
+                    "path": "./public/fonts/SpaceMono-Bold.ttf",
+                    "weight": 700
+                  }
+                ]
+              }
+            ]
+          }
         }
       ],
       [
