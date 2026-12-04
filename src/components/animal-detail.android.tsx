@@ -9,10 +9,11 @@ import {
 import {
   align,
   background,
-  border,
   clip,
+  defaultMinSize,
   fillMaxWidth,
   height,
+  onSizeChanged,
   padding,
   semantics,
   Shapes,
@@ -20,7 +21,14 @@ import {
   width,
 } from "@expo/ui/jetpack-compose/modifiers";
 import { LinearGradient } from "expo-linear-gradient";
-import { Image, StyleSheet, View, useWindowDimensions } from "react-native";
+import {
+  Image,
+  PixelRatio,
+  StyleSheet,
+  View,
+  useWindowDimensions,
+} from "react-native";
+import { useCallback, useState } from "react";
 
 import {
   PlainIdentity,
@@ -28,7 +36,12 @@ import {
   WeightTrendSection,
 } from "@/components/animal-detail-sections";
 import type { AnimalDetailProps } from "@/components/animal-detail.types";
-import { Radius, Spacing, type Theme } from "@/constants/theme";
+import {
+  ComposeRingWidth,
+  Radius,
+  Spacing,
+  type Theme,
+} from "@/constants/theme";
 import { composeTextStyle } from "@/constants/type-font-compose";
 import { useAnimalDetail } from "@/hooks/use-animal-detail";
 import { statA11yLabel, type Stat } from "@/utils/animal-detail-stats";
@@ -72,55 +85,96 @@ function HeroScrim({
   );
 }
 
-function StatBox({ stat, theme }: { stat: Stat; theme: Theme }) {
+type StatBoxProps = {
+  stat: Stat;
+  theme: Theme;
+  boxHeight: number;
+  onNaturalHeight: (key: string, height: number) => void;
+};
+
+function StatBox({ stat, theme, boxHeight, onNaturalHeight }: StatBoxProps) {
+  const ringWidth = ComposeRingWidth;
+  const density = PixelRatio.get();
+  const contentPx = Math.round(boxHeight * density);
+  const ringPx = Math.round(ringWidth * density);
+  const boxMinPx = contentPx + 2 * ringPx;
   return (
     <Column
-      horizontalAlignment="start"
-      verticalArrangement={{ spacedBy: Spacing["2xs"] }}
       modifiers={[
         weight(1),
+        ...(boxHeight > 0
+          ? [defaultMinSize({ minHeight: boxMinPx / density })]
+          : []),
         clip(Shapes.RoundedCorner(Radius.lg)),
-        background(theme.surface),
-        border(StyleSheet.hairlineWidth, theme.border),
-        padding(Spacing.md, Spacing.md, Spacing.md, Spacing.md),
+        background(theme.border),
+        padding(ringWidth, ringWidth, ringWidth, ringWidth),
         semantics({
           contentDescription: statA11yLabel(stat),
           mergeDescendants: true,
         }),
       ]}
     >
-      <ComposeText
-        style={{ ...composeTextStyle("label"), letterSpacing: 1.89 }}
-        color={theme.textMuted}
-        maxLines={2}
-        overflow="ellipsis"
+      <Column
+        modifiers={[
+          fillMaxWidth(),
+          ...(boxHeight > 0
+            ? [defaultMinSize({ minHeight: contentPx / density })]
+            : []),
+          clip(Shapes.RoundedCorner(Radius.lg - ringWidth)),
+          background(theme.surface),
+        ]}
       >
-        {stat.label.toUpperCase()}
-      </ComposeText>
-      <ComposeText
-        style={composeTextStyle("data")}
-        color={theme.text}
-        maxLines={1}
-        overflow="ellipsis"
-      >
-        {stat.value}
-      </ComposeText>
-      {stat.secondary ? (
-        <ComposeText
-          style={composeTextStyle("bodyS")}
-          color={stat.secondaryColor ?? theme.textSecondary}
-          minLines={2}
-          maxLines={2}
-          overflow="ellipsis"
+        <Column
+          horizontalAlignment="start"
+          verticalArrangement={{ spacedBy: Spacing["2xs"] }}
+          modifiers={[
+            onSizeChanged(({ height }) => onNaturalHeight(stat.key, height)),
+            padding(Spacing.md, Spacing.md, Spacing.md, Spacing.md),
+          ]}
         >
-          {stat.secondary}
-        </ComposeText>
-      ) : null}
+          <ComposeText
+            style={{ ...composeTextStyle("label"), letterSpacing: 1.89 }}
+            color={theme.textMuted}
+            maxLines={2}
+            overflow="ellipsis"
+          >
+            {stat.label.toUpperCase()}
+          </ComposeText>
+          <ComposeText
+            style={composeTextStyle("data")}
+            color={theme.text}
+            maxLines={1}
+            overflow="ellipsis"
+          >
+            {stat.value}
+          </ComposeText>
+          {stat.secondary ? (
+            <ComposeText
+              style={composeTextStyle("bodyS")}
+              color={stat.secondaryColor ?? theme.textSecondary}
+              minLines={2}
+              maxLines={2}
+              overflow="ellipsis"
+            >
+              {stat.secondary}
+            </ComposeText>
+          ) : null}
+        </Column>
+      </Column>
     </Column>
   );
 }
 
 function StatRow({ row, theme }: { row: Stat[]; theme: Theme }) {
+  const [naturalHeights, setNaturalHeights] = useState<Record<string, number>>(
+    {},
+  );
+  const onNaturalHeight = useCallback((key: string, value: number) => {
+    setNaturalHeights((prev) =>
+      prev[key] === value ? prev : { ...prev, [key]: value },
+    );
+  }, []);
+  const boxHeight = Math.max(0, ...row.map((s) => naturalHeights[s.key] ?? 0));
   return (
     <Row
       verticalAlignment="top"
@@ -128,7 +182,13 @@ function StatRow({ row, theme }: { row: Stat[]; theme: Theme }) {
       modifiers={[fillMaxWidth()]}
     >
       {row.map((stat) => (
-        <StatBox key={stat.key} stat={stat} theme={theme} />
+        <StatBox
+          key={stat.key}
+          stat={stat}
+          theme={theme}
+          boxHeight={boxHeight}
+          onNaturalHeight={onNaturalHeight}
+        />
       ))}
     </Row>
   );
