@@ -16,6 +16,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- On Android, every number, date and heading now renders in the app's own
+  fonts — Space Mono for data and Solway for headings — the same as on
+  iPhone. A quirk in Android's font loader made them silently fall back to
+  the system font wherever a bold weight was requested alongside them.
 - On Android, the time on record forms now follows the app's language
   instead of the device's, the same as on iPhone. If the two differ, the clock
   can switch between 12-hour and 24-hour.
