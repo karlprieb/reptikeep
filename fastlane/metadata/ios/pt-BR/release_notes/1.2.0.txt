@@ -1,0 +1,5 @@
+Cada réptil com data de nascimento conhecida agora ganha uma notificação de aniversário no horário dos lembretes diários. Tocar nela abre a ficha do réptil. Ativado por padrão, com opção para desligar nos Ajustes.
+A tela Sobre agora tem links para o website, para reportar problemas, para o código-fonte e para a política de privacidade e os termos.
+Listas de lembretes longas agora carregam conforme você rola, 60 de cada vez.
+Anexar vários documentos a um registro de saúde não descarta mais todos quando um arquivo é grande demais ou ilegível. Os outros são anexados, e o app avisa qual arquivo deu problema.
+Trocar o idioma do app atualiza na hora as datas das atividades recentes, e o formulário do réptil avisa quando falta o nome.

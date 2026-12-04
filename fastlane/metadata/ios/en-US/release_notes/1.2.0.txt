@@ -1,0 +1,5 @@
+Every reptile with a known birth date now gets a birthday notification at your daily reminder time. Tapping it opens the reptile. On by default, with a toggle in Settings.
+The About screen now links to the website, to reporting issues, to the source code, and to the privacy policy and terms.
+Long reminder lists now load as you scroll, 60 at a time.
+Attaching several documents to a health record no longer drops all of them when one file is too large or unreadable. The others attach, and the app names the problem file.
+Changing the app language now updates the dates in a reptile's recent activity right away, and the reptile form says when the name is missing.
