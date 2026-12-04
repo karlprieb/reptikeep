@@ -1,5 +1,4 @@
-Cada réptil com data de nascimento conhecida agora ganha uma notificação de aniversário no horário dos lembretes diários. Tocar nela abre a ficha do réptil. Ativado por padrão, com opção para desligar nos Ajustes.
+Répteis com data de nascimento conhecida agora ganham notificação de aniversário. Tocar nela abre a ficha do réptil. Ativado por padrão, com opção nos Ajustes.
 Números, datas e títulos agora usam as fontes próprias do app.
-A tela Sobre agora tem links para o website, para reportar problemas, para o código-fonte e para a política de privacidade e os termos.
-Rolagem nas listas de atividades e lembretes não trava mais quando o dedo começa sobre um item e desliza em ângulo. Um deslize horizontal proposital continua mostrando as ações de editar e excluir.
-Várias correções: backup com fotos agora restaura, o botão Voltar durante um backup, leitura do TalkBack nos formulários de registro, caixas de mesma altura na ficha do réptil, espaçamento e guias no gráfico de peso, e o horário nos formulários de registro agora segue o idioma do app.
+A tela Sobre agora tem links para o website, reportar problemas, código-fonte, política de privacidade e termos.
+Várias correções: backup com fotos, TalkBack nos formulários, caixas de mesma altura, guias no gráfico de peso e horário seguindo o idioma do app.

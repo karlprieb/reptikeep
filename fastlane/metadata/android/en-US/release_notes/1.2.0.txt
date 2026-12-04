@@ -1,5 +1,4 @@
-Every reptile with a known birth date now gets a birthday notification at your daily reminder time. Tapping it opens the reptile. On by default, with a toggle in Settings.
-Every number, date and heading now renders in the app's own fonts.
-The About screen now links to the website, to reporting issues, to the source code, and to the privacy policy and terms.
-Scrolling the activity and reminder lists no longer freezes when your finger lands on a row and swipes at an angle. A deliberate horizontal swipe still reveals the edit and delete actions.
-Several fixes: backups with photos now restore, Back during a backup, TalkBack labels on record forms, equal-height boxes on a reptile's page, even spacing and guides on the weight trend chart, and the time on record forms now follows the app's language.
+Reptiles with a known birth date now get a birthday notification. Tapping it opens the reptile. On by default, with a Settings toggle.
+Numbers, dates and headings now render in the app's own fonts.
+The About screen now links to the website, issue reporting, source code, privacy policy and terms.
+Several fixes: backup restore with photos, Back during a backup, TalkBack labels, equal-height boxes, weight chart guides and form times that follow the app's language.
