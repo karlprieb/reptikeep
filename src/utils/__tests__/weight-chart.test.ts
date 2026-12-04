@@ -1,5 +1,9 @@
 import type { WeightActivity } from "@/state/weight";
-import { projectSparkline, weightChartData } from "@/utils/weight-chart";
+import {
+  axisGuides,
+  projectSparkline,
+  weightChartData,
+} from "@/utils/weight-chart";
 
 function record(
   id: string,
@@ -142,5 +146,36 @@ describe("projectSparkline", () => {
 
   it("centres a single point", () => {
     expect(projectSparkline([100], 100, 50, 5)).toEqual([{ x: 50, y: 25 }]);
+  });
+});
+
+describe("axisGuides", () => {
+  it("reports the weight range and end dates of the window", () => {
+    const guides = axisGuides([
+      { x: "2026-01-10T00:00:00.000Z", y: 430 },
+      { x: "2026-02-01T00:00:00.000Z", y: 400 },
+      { x: "2026-03-01T00:00:00.000Z", y: 460 },
+    ]);
+
+    expect(guides).toEqual({
+      minWeight: 400,
+      maxWeight: 460,
+      firstDate: "2026-01-10T00:00:00.000Z",
+      lastDate: "2026-03-01T00:00:00.000Z",
+    });
+  });
+
+  it("reads a flat series as equal min and max", () => {
+    const guides = axisGuides([
+      { x: "2026-01-10T00:00:00.000Z", y: 400 },
+      { x: "2026-02-01T00:00:00.000Z", y: 400 },
+    ]);
+
+    expect(guides).toMatchObject({ minWeight: 400, maxWeight: 400 });
+  });
+
+  it("returns nothing below two weigh-ins, matching the hidden chart", () => {
+    expect(axisGuides([{ x: "2026-01-10T00:00:00.000Z", y: 400 }])).toBeNull();
+    expect(axisGuides([])).toBeNull();
   });
 });

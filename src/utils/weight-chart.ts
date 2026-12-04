@@ -57,6 +57,28 @@ export function projectSparkline(
   }));
 }
 
+export type WeightAxisGuides = {
+  minWeight: number;
+  maxWeight: number;
+  firstDate: string;
+  lastDate: string;
+};
+
+export function axisGuides(
+  points: WeightChartPoint[],
+): WeightAxisGuides | null {
+  if (points.length < 2) return null;
+
+  const ys = points.map((point) => point.y);
+
+  return {
+    minWeight: Math.min(...ys),
+    maxWeight: Math.max(...ys),
+    firstDate: points[0].x,
+    lastDate: points[points.length - 1].x,
+  };
+}
+
 export function weightChartData(
   records: Record<string, WeightActivity>,
   animalId: string,

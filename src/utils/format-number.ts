@@ -30,6 +30,10 @@ export function formatWeight(grams: number, unit: WeightUnit): string {
   return `${numberFormatter().format(gramsToUnit(grams, unit))} ${unit}`;
 }
 
+export function formatAxisWeight(value: number): string {
+  return numberFormatter().format(value);
+}
+
 export function formatWeightDelta(grams: number, unit: WeightUnit): string {
   const value = gramsToUnit(grams, unit);
   if (value === 0) return `±0 ${unit}`;
