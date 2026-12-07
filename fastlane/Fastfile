@@ -70,13 +70,15 @@ platform :android do
 
     gradle(
       tasks: ["bundleRelease", "assembleRelease"],
-      project_dir: File.expand_path("../android", __dir__)
+      project_dir: File.expand_path("../android", __dir__),
+      properties: { "reactNativeArchitectures" => "armeabi-v7a,arm64-v8a,x86_64" }
     )
 
     upload_to_play_store(
       package_name: package_name,
       track: track,
       aab: lane_context[SharedValues::GRADLE_AAB_OUTPUT_PATH],
+      mapping: lane_context[SharedValues::GRADLE_MAPPING_TXT_OUTPUT_PATH],
       json_key_data: json_key_data,
       skip_upload_apk: true,
       release_status: "completed"

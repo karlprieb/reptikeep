@@ -1,7 +1,8 @@
-name: Play Store
+name: Play Store Beta
 
 on:
   workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: write
@@ -9,6 +10,8 @@ permissions:
 jobs:
   beta:
     runs-on: ubuntu-latest
+    timeout-minutes: 90
+    concurrency: play-store-beta
     steps:
       - if: github.ref_type != 'tag'
         run: echo "::error::Pick a release tag in 'Use workflow from', not a branch" && exit 1
@@ -22,6 +25,14 @@ jobs:
         with:
           path: ~/.npm
           key: ${{ runner.os }}-npm-${{ hashFiles('package-lock.json') }}
+
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ runner.os }}-gradle-${{ hashFiles('package-lock.json') }}
+          restore-keys: ${{ runner.os }}-gradle-
 
       - run: nix develop .#android-ci -c npm ci
 
