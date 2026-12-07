@@ -352,6 +352,17 @@ describe("managed photo cleanup", () => {
     expect(mockDeleteCalls).toContain(managed);
   });
 
+  it("deletes a managed photo saved under a stale container path", () => {
+    const current = `${MANAGED_DIRECTORY}/animal-1.webp`;
+    mockFiles.add(current);
+
+    deleteManagedAnimalPhoto(
+      "file:///old-container/Documents/animal-photos/animal-1.webp",
+    );
+
+    expect(mockFiles).not.toContain(current);
+  });
+
   it("clears the complete managed directory when it exists", () => {
     mockDirectories.add(MANAGED_DIRECTORY);
     mockFiles.add(`${MANAGED_DIRECTORY}/animal-1.webp`);

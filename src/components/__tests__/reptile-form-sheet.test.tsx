@@ -11,7 +11,8 @@ jest.mock("@/utils/animal-photo-storage", () => ({
   importAnimalPhoto: jest.fn(),
   deleteManagedAnimalPhoto: jest.fn(),
   clearManagedAnimalPhotos: jest.fn(),
-  getAnimalPhotoUri: (photo: string) => photo,
+  getAnimalPhotoUri: (photo: string) =>
+    `file:///documents/animal-photos/${photo.split("/").pop()}`,
   isManagedAnimalPhoto: (uri: string) => uri.includes("/animal-photos/"),
 }));
 
@@ -578,5 +579,25 @@ describe("ReptileFormSheet edit mode", () => {
       "willow",
     );
     expect(mockDeleteManagedAnimalPhoto).toHaveBeenCalledWith(EXISTING_PHOTO);
+  });
+
+  it("keeps the new photo when the old one was saved under a stale path", async () => {
+    mockImportAnimalPhoto.mockResolvedValueOnce(EXISTING_PHOTO);
+    const screen = await renderEdit(
+      existingAnimal({
+        photo: "file:///old-container/Documents/animal-photos/willow.webp",
+      }),
+    );
+
+    await fireEvent.press(screen.getByLabelText("Change photo"));
+    await waitFor(() => {
+      expect(mockLaunchImageLibraryAsync).toHaveBeenCalledTimes(1);
+    });
+    await fireEvent.press(screen.getByLabelText("Save"));
+
+    await waitFor(() => {
+      expect(animalState.animals$.peek().willow.photo).toBe(EXISTING_PHOTO);
+    });
+    expect(mockDeleteManagedAnimalPhoto).not.toHaveBeenCalled();
   });
 });

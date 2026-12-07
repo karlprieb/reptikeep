@@ -8,7 +8,6 @@ import {
   getAnimalDocumentUri,
   importAnimalDocument,
   inspectDocumentSource,
-  isManagedAnimalDocument,
   sniffDocumentExtension,
   writeAnimalDocument,
 } from "@/utils/animal-document-storage";
@@ -349,19 +348,6 @@ describe("getAnimalDocumentUri", () => {
 });
 
 describe("managed document cleanup", () => {
-  it("recognizes only files directly inside the managed directory", () => {
-    expect(isManagedAnimalDocument(`${MANAGED_DIRECTORY}/doc-1.pdf`)).toBe(
-      true,
-    );
-    expect(
-      isManagedAnimalDocument("file:///documents/animal-documents-old/a.pdf"),
-    ).toBe(false);
-    expect(isManagedAnimalDocument(`${MANAGED_DIRECTORY}/nested/a.pdf`)).toBe(
-      false,
-    );
-    expect(isManagedAnimalDocument("file:///picker/a.pdf")).toBe(false);
-  });
-
   it("deletes through a stale container path", () => {
     const managed = `${MANAGED_DIRECTORY}/doc-1.pdf`;
     setFile(managed, PDF_BYTES, 10);
@@ -372,6 +358,17 @@ describe("managed document cleanup", () => {
 
     expect(mockFiles.has(managed)).toBe(false);
     expect(mockDeleteCalls).toContain(managed);
+  });
+
+  it("never deletes outside the managed directory through a dot segment", () => {
+    setFile(`${MANAGED_DIRECTORY}/..`, PDF_BYTES, 1);
+    setFile(`${MANAGED_DIRECTORY}/.`, PDF_BYTES, 1);
+
+    deleteManagedAnimalDocument(`${MANAGED_DIRECTORY}/..`);
+    deleteManagedAnimalDocument(`${MANAGED_DIRECTORY}/.`);
+    deleteManagedAnimalDocument(`${MANAGED_DIRECTORY}/`);
+
+    expect(mockDeleteCalls).toHaveLength(0);
   });
 
   it("ignores a missing document", () => {

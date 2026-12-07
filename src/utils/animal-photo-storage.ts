@@ -1,8 +1,16 @@
 import { observable } from "@legendapp/state";
 import { useValue } from "@legendapp/state/react";
-import { Directory, File, Paths } from "expo-file-system";
+import { File } from "expo-file-system";
 
 import { processAnimalPhoto } from "@/utils/image-processing";
+import {
+  clearManagedFiles,
+  deleteManagedFile,
+  isManagedFile,
+  managedDirectory,
+  managedFileUri,
+  safeFileId,
+} from "@/utils/managed-files";
 
 export interface AnimalPhotoSource {
   uri: string;
@@ -12,21 +20,11 @@ const MANAGED_DIRECTORY_NAME = "animal-photos";
 const MANAGED_EXTENSION = ".webp";
 const STAGING_SUFFIX = ".staging";
 
-function getManagedDirectory(): Directory {
-  return new Directory(Paths.document, MANAGED_DIRECTORY_NAME);
-}
-
 export function managedAnimalPhotoUri(animalId: string): string {
   return new File(
-    getManagedDirectory(),
-    `${getSafeAnimalId(animalId)}${MANAGED_EXTENSION}`,
+    managedDirectory(MANAGED_DIRECTORY_NAME),
+    `${safeFileId(animalId)}${MANAGED_EXTENSION}`,
   ).uri;
-}
-
-function getSafeAnimalId(animalId: string): string {
-  const safeAnimalId = animalId.replace(/[^a-z0-9_-]/gi, "");
-  if (!safeAnimalId) throw new Error("Animal id cannot be used as a file name");
-  return safeAnimalId;
 }
 
 function deleteCacheFile(uri: string): void {
@@ -46,10 +44,10 @@ export async function importAnimalPhoto(
   animalId: string,
 ): Promise<string> {
   const processedUri = await processAnimalPhoto(source.uri);
-  const directory = getManagedDirectory();
+  const directory = managedDirectory(MANAGED_DIRECTORY_NAME);
   directory.create({ idempotent: true, intermediates: true });
 
-  const filename = `${getSafeAnimalId(animalId)}${MANAGED_EXTENSION}`;
+  const filename = `${safeFileId(animalId)}${MANAGED_EXTENSION}`;
   const stagingFile = new File(directory, `${filename}${STAGING_SUFFIX}`);
   const destination = new File(directory, filename);
 
@@ -67,8 +65,7 @@ export async function importAnimalPhoto(
 }
 
 export function getAnimalPhotoUri(photo: string): string {
-  const fileName = photo.split("/").pop();
-  return fileName ? new File(getManagedDirectory(), fileName).uri : photo;
+  return managedFileUri(MANAGED_DIRECTORY_NAME, photo);
 }
 
 export function useAnimalPhotoUri(photo: string): string {
@@ -78,21 +75,13 @@ export function useAnimalPhotoUri(photo: string): string {
 }
 
 export function isManagedAnimalPhoto(uri: string): boolean {
-  const directoryUri = getManagedDirectory().uri.replace(/\/$/, "");
-  if (!uri.startsWith(`${directoryUri}/`)) return false;
-
-  const name = uri.slice(directoryUri.length + 1);
-  return name.length > 0 && !name.includes("/");
+  return isManagedFile(MANAGED_DIRECTORY_NAME, uri);
 }
 
-export function deleteManagedAnimalPhoto(uri?: string): void {
-  if (!uri || !isManagedAnimalPhoto(uri)) return;
-
-  const photo = new File(uri);
-  if (photo.exists) photo.delete();
+export function deleteManagedAnimalPhoto(photo?: string): void {
+  deleteManagedFile(MANAGED_DIRECTORY_NAME, photo);
 }
 
 export function clearManagedAnimalPhotos(): void {
-  const directory = getManagedDirectory();
-  if (directory.exists) directory.delete();
+  clearManagedFiles(MANAGED_DIRECTORY_NAME);
 }
