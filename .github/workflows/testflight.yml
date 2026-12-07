@@ -8,21 +8,21 @@ permissions:
 
 jobs:
   beta:
-    runs-on: macos-26
+    runs-on: xcode-27
     steps:
       - if: github.ref_type != 'tag'
         run: echo "::error::Pick a release tag in 'Use workflow from', not a branch" && exit 1
 
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       - uses: maxim-lobanov/setup-xcode@v1
         with:
-          xcode-version: "26.6"
+          xcode-version: "27.2"
 
       - uses: DeterminateSystems/nix-installer-action@v23
       - uses: DeterminateSystems/magic-nix-cache-action@v15
 
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: ~/.npm
           key: ${{ runner.os }}-npm-${{ hashFiles('package-lock.json') }}
