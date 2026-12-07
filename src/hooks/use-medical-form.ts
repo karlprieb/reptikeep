@@ -27,7 +27,7 @@ type MedicalDraft = { occurredAt: Date; summary: string; notes: string };
 // The picker copies every pick to a fresh cache path, so name and size identify a file across picks.
 type PickedDocument = PendingMedicalDocument & { key: string };
 
-export type MedicalDocumentRow = {
+type MedicalDocumentRow = {
   key: string;
   title: string;
   removeLabel: string;

@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { feedingStore } from "@/state/feeding";
 import type { FeedingActivity } from "@/state/feeding";
 
-export const FOOD_TYPE_SUGGESTION_LIMIT = 5;
+const FOOD_TYPE_SUGGESTION_LIMIT = 5;
 const BLUR_CLOSE_DELAY_MS = 150;
 
 function rankFoodTypes(

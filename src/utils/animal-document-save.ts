@@ -20,7 +20,7 @@ import {
 } from "@/utils/animal-document-storage";
 import { formatFileSize } from "@/utils/format-number";
 
-export type SaveAnimalDocumentInput = {
+type SaveAnimalDocumentInput = {
   animalId: string;
   document?: AnimalDocument;
   pickedFile?: { uri: string; extension: DocumentExtension };

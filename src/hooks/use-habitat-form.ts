@@ -12,7 +12,7 @@ import {
   useDraft,
 } from "@/utils/form-sheet-shared";
 
-export type HabitatDraft = {
+type HabitatDraft = {
   occurredAt: Date;
   water: boolean;
   cleaning: boolean;

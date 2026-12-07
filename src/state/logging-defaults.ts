@@ -12,7 +12,7 @@ export type FeedingMeasure = "amount" | "weight";
 
 export const FEEDING_MEASURES: readonly FeedingMeasure[] = ["amount", "weight"];
 
-export type LoggingDefaults = {
+type LoggingDefaults = {
   mealMeasure: FeedingMeasure;
   frozen: boolean;
   weightUnit: WeightUnit;

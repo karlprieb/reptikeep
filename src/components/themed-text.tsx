@@ -3,7 +3,7 @@ import { Text, useWindowDimensions, type TextProps } from "react-native";
 import { TypeScale, Typography, type ThemeColor } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
 
-export type ThemedTextProps = TextProps & {
+type ThemedTextProps = TextProps & {
   type?: keyof typeof Typography;
   themeColor?: ThemeColor;
 };

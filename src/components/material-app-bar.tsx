@@ -46,7 +46,7 @@ export type AppBarMenuItem =
       onPress: () => void;
     };
 
-export type MaterialAppBarProps = {
+type MaterialAppBarProps = {
   title: string;
   scrollY: Animated.Value;
   menu?: {

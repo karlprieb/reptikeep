@@ -46,7 +46,7 @@ export const DEFAULT_LABEL_FIELDS: LabelFields = {
   photo: false,
 };
 
-export const LABEL_FIELD_KEYS: readonly (keyof LabelFields)[] = [
+const LABEL_FIELD_KEYS: readonly (keyof LabelFields)[] = [
   "qr",
   "name",
   "scientificName",
@@ -194,7 +194,7 @@ export function escapeHtml(value: string): string {
     .replace(/'/g, "&#39;");
 }
 
-export interface LabelHtmlDeps {
+interface LabelHtmlDeps {
   t: TFunction;
   photoDataUri?: string;
   fontFacesCss?: string;

@@ -43,7 +43,7 @@ export function scheduleDaysOverdue(
 }
 
 export const SCHEDULE_INHERIT = "inherit";
-export const SCHEDULE_OFF = "off";
+const SCHEDULE_OFF = "off";
 
 export type ScheduleSelection =
   ScheduleFrequency | typeof SCHEDULE_INHERIT | typeof SCHEDULE_OFF;

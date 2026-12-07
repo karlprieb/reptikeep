@@ -16,7 +16,7 @@ export interface DefecationActivity extends ActivityRecord {
   note?: string;
 }
 
-export type CreateDefecationInput = Omit<
+type CreateDefecationInput = Omit<
   DefecationActivity,
   "id" | "createdAt" | "occurredAt" | "issues" | "type"
 > & {

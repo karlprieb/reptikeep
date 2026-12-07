@@ -31,7 +31,7 @@ import {
   selectColumnCount,
 } from "@/utils/reptile-list-layout";
 
-export type ReptileEmptyStateProps = {
+type ReptileEmptyStateProps = {
   onAddPress: () => void;
   showAction?: boolean;
 };
@@ -61,7 +61,7 @@ export function ReptileEmptyState({
   );
 }
 
-export type ReptileListProps = {
+type ReptileListProps = {
   animals: Animal[];
   lastFed?: Record<string, string>;
   lastWaterChange?: Record<string, string>;

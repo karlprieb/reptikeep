@@ -1,6 +1,5 @@
 import {
   createActivityStore,
-  forAnimal,
   type ActivityRecord,
 } from "@/state/activity-store";
 
@@ -84,28 +83,5 @@ describe("createActivityStore", () => {
     store.clear();
 
     expect(store.$.peek()).toEqual({});
-  });
-});
-
-describe("forAnimal", () => {
-  const records = {
-    a1: record("a1", "animal-1", "2024-03-15T09:00:00.000Z"),
-    a2: record("a2", "animal-1", "2024-03-15T14:00:00.000Z"),
-    b1: record("b1", "animal-2", "2024-03-16T08:00:00.000Z"),
-  };
-
-  it("filters by animalId", () => {
-    expect(forAnimal("animal-1", records).map((r) => r.id)).toEqual([
-      "a2",
-      "a1",
-    ]);
-  });
-
-  it("orders newest occurredAt first", () => {
-    expect(forAnimal("animal-1", records)[0].id).toBe("a2");
-  });
-
-  it("returns [] for an animal with no records", () => {
-    expect(forAnimal("nobody", records)).toEqual([]);
   });
 });

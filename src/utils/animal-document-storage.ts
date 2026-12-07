@@ -13,7 +13,7 @@ export type DocumentExtension = (typeof DOCUMENT_EXTENSIONS)[number];
 
 export const MAX_DOCUMENT_BYTES = 10 * 1024 * 1024;
 
-export interface DocumentSource {
+interface DocumentSource {
   extension: DocumentExtension;
   size: number;
 }

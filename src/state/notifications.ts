@@ -17,6 +17,7 @@ import {
 } from "@/utils/care-reminders";
 import { atClockTime, fromCalendarDate } from "@/utils/format-date";
 
+// shortcut: reminders are only scheduled 14 days ahead and refilled when the app opens, so a keeper who skips the app for two weeks stops getting them; move to repeating triggers if that bites.
 const HORIZON_DAYS = 14;
 
 const IOS_PENDING_LIMIT = 64;

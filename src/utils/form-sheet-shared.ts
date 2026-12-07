@@ -105,7 +105,7 @@ export function fromDefaultOption<T extends string>(
 export const TOP_BAR_HEIGHT = 64;
 export const ACTION_ICON_SIZE = 24;
 
-export const MAX_ICON_FONT_SCALE = 2;
+const MAX_ICON_FONT_SCALE = 2;
 export const MAX_TOP_BAR_FONT_SCALE = 1.5;
 
 export function actionIconSize(fontScale: number) {

@@ -55,18 +55,18 @@ import { addAnimal, createAnimal, type Animal } from "@/state/animal";
 import { reminders$ } from "@/state/reminders";
 import { requestReminderPermission } from "@/state/notifications";
 
-export const SEX_VALUES: Animal["sex"][] = ["unknown", "male", "female"];
+const SEX_VALUES: Animal["sex"][] = ["unknown", "male", "female"];
 
-export const FROZEN_TAGS = ["true", "false"] as const;
+const FROZEN_TAGS = ["true", "false"] as const;
 type FrozenTag = (typeof FROZEN_TAGS)[number];
 const frozenTag = (frozen: boolean | undefined): FrozenTag | undefined => {
   if (frozen === undefined) return undefined;
   return frozen ? "true" : "false";
 };
 
-export const SPECIES_SUGGESTION_LIMIT = 5;
+const SPECIES_SUGGESTION_LIMIT = 5;
 
-export type ReptileFormFields = {
+type ReptileFormFields = {
   name: string;
   commonName?: string;
   scientificName?: string;

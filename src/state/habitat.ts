@@ -8,7 +8,7 @@ export interface HabitatActivity extends ActivityRecord {
   notes?: string;
 }
 
-export type CreateHabitatInput = Omit<
+type CreateHabitatInput = Omit<
   HabitatActivity,
   "id" | "createdAt" | "occurredAt" | "water" | "cleaning"
 > & {

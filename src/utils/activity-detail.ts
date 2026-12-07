@@ -18,7 +18,7 @@ import {
 import { previousRecord, weightChange } from "@/utils/weight-change";
 import type { WeightUnit } from "@/utils/weight-unit";
 
-export type DetailRow = {
+type DetailRow = {
   key: string;
   label: string;
   value: string;
@@ -26,7 +26,7 @@ export type DetailRow = {
   flagged?: boolean;
 };
 
-export type Detail = { header: string; rows: DetailRow[] };
+type Detail = { header: string; rows: DetailRow[] };
 
 function yesNo(t: TFunction, value: boolean): string {
   return t(value ? "activityDetail.yes" : "activityDetail.no");

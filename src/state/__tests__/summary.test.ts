@@ -152,13 +152,24 @@ describe("activity summaries", () => {
 
   it("rebuilds from the records after a bulk load", () => {
     feedingStore.add(feeding("f1", "2026-07-09T00:00:00.000Z"));
+    feedingStore.add(
+      feeding("f2", "2026-07-12T00:00:00.000Z", { refused: true }),
+    );
+    habitatStore.add(
+      habitat("h1", "2026-07-02T00:00:00.000Z", { water: true }),
+    );
+    habitatStore.add(
+      habitat("h2", "2026-07-20T00:00:00.000Z", { cleaning: true }),
+    );
     summaries$.set({});
 
-    feedingStore.resummarize();
+    resummarizeActivities();
 
-    expect(summaries$.peek()[ANIMAL].lastFedAt).toBe(
-      "2026-07-09T00:00:00.000Z",
-    );
+    expect(summaries$.peek()[ANIMAL]).toMatchObject({
+      lastFedAt: "2026-07-09T00:00:00.000Z",
+      lastWaterAt: "2026-07-02T00:00:00.000Z",
+      lastCleanAt: "2026-07-20T00:00:00.000Z",
+    });
     expectSummaryMatchesRecords();
   });
 

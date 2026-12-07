@@ -64,7 +64,7 @@ export function describeActivity(
   }
 }
 
-export type ActivityChange = {
+type ActivityChange = {
   text: string;
   spoken: string;
   color: string;
