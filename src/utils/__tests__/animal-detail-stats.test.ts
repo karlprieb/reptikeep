@@ -1,6 +1,5 @@
 import i18n from "@/i18n";
 import {
-  buildFeedStat,
   buildRoutineStat,
   buildWeightTrend,
   pairStats,
@@ -47,27 +46,6 @@ describe("buildWeightTrend", () => {
     expect(
       buildWeightTrend(chart({ total: 12 }), "g", t)?.window,
     ).not.toBeNull();
-  });
-});
-
-describe("buildFeedStat", () => {
-  it("shows the overdue count in the danger colour", () => {
-    const stat = buildFeedStat(
-      { occurredAt: "2026-03-01T00:00:00Z" },
-      2,
-      "red",
-      t,
-    );
-
-    expect(stat.secondary).toBe("2 days overdue");
-    expect(stat.secondaryColor).toBe("red");
-  });
-
-  it("says nothing was logged when there is no feeding", () => {
-    const stat = buildFeedStat(undefined, null, "red", t);
-
-    expect(stat.secondary).toBe("No feeding logged");
-    expect(stat.secondaryColor).toBeUndefined();
   });
 });
 

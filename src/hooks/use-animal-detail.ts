@@ -21,7 +21,6 @@ import { animalSexLabel } from "@/utils/animal-card-model";
 import { scheduleDaysOverdue } from "@/utils/schedule";
 import {
   buildDateStats,
-  buildFeedStat,
   buildIdentityLabel,
   buildRoutineStat,
   buildWeightStat,
@@ -94,7 +93,7 @@ export function useAnimalDetail(animal: Animal) {
     [feedings, animal.id],
   );
   const overdueDays = scheduleDaysOverdue(
-    latestFeed?.occurredAt,
+    latestFeed?.occurredAt ?? animal.createdAt,
     animal.feedingSchedule,
   );
 
@@ -129,7 +128,17 @@ export function useAnimalDetail(animal: Animal) {
 
   const currentStats: Stat[] = [
     buildWeightStat(latestWeight, weightUnit, t),
-    buildFeedStat(latestFeed, overdueDays, theme.danger, t),
+    buildRoutineStat(
+      {
+        key: "lastFed",
+        labelKey: "detail.lastFed",
+        noneKey: "feeding.noFeedingLogged",
+        latest: latestFeed,
+        overdueDays,
+        dangerColor: theme.danger,
+      },
+      t,
+    ),
   ];
   if (waterSchedule || latestWater) {
     currentStats.push(

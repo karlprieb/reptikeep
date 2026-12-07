@@ -183,12 +183,27 @@ describe("AnimalDetail stat boxes", () => {
       makeAnimal({
         id: ANIMAL_ID,
         name: "Iggy",
+        createdAt: daysAgo(1),
         feedingSchedule: { frequency: "daily" },
       }),
     );
 
     expect(screen.getByText("No feeding logged")).toBeTruthy();
     expect(screen.queryByText(/overdue/)).toBeNull();
+  });
+
+  it("counts a never-fed animal as overdue from when it was added", async () => {
+    const screen = await renderDetail(
+      makeAnimal({
+        id: ANIMAL_ID,
+        name: "Iggy",
+        createdAt: daysAgo(10),
+        feedingSchedule: { frequency: "weekly" },
+      }),
+    );
+
+    expect(screen.getByText("3 days overdue")).toBeTruthy();
+    expect(screen.queryByText("No feeding logged")).toBeNull();
   });
 
   it("hides the water box for an animal with no cadence and no record", async () => {

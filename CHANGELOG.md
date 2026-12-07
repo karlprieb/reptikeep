@@ -11,6 +11,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Restoring a backup now counts reptiles and records separately, so a backup with one reptile and several records no longer reads "1 reptile and 3 record". A backup with only preferences now says it will keep your reptiles and records, instead of warning that it will replace them.
 - Restoring a backup with preferences no longer resets your label print settings, such as paper size, which backups don't include.
 - Restoring a backup uses much less memory when you already have many photos and documents, so it is less likely to be cut short on phones with little memory.
+- A reptile with a feeding schedule that has never been fed now shows as overdue once its schedule has passed since you added it, on its card, in the list and on its profile, matching the feeding reminder. Before, it read "Never fed" with no warning however long it had been.
 
 ## [1.2.0] - 2026-12-04
 

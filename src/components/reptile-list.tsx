@@ -201,7 +201,7 @@ export function ReptileList({
       lastCleanAt,
       badges: overdueCount({
         feedingSchedule: animal.feedingSchedule,
-        lastFedAt: lastFed?.[animal.id],
+        lastFedAt: lastFed?.[animal.id] ?? animal.createdAt,
         waterSchedule,
         lastWaterChangeAt,
         cleaningSchedule,

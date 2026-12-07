@@ -15,8 +15,9 @@ export function feedingStatus(
   t: TFunction,
   lastFedAt: string | undefined,
   schedule: CareSchedule | undefined,
+  createdAt: string,
 ): FeedingStatus {
-  const overdueDays = scheduleDaysOverdue(lastFedAt, schedule);
+  const overdueDays = scheduleDaysOverdue(lastFedAt ?? createdAt, schedule);
 
   return {
     line: overdueDays

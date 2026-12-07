@@ -118,31 +118,8 @@ export function buildWeightStat(
   };
 }
 
-export function buildFeedStat(
-  latest: Logged,
-  overdueDays: number | null,
-  dangerColor: string,
-  t: TFunction,
-): Stat {
-  const secondary = () => {
-    if (!latest) return t("feeding.noFeedingLogged");
-    if (overdueDays) return t("schedule.overdue", { count: overdueDays });
-    return relativeLine(latest.occurredAt, "ago", t);
-  };
-
-  return {
-    key: "lastFed",
-    label: t("detail.lastFed"),
-    value: latest
-      ? formatAbsoluteDate(latest.occurredAt)
-      : t("detail.unknownValue"),
-    secondary: secondary(),
-    secondaryColor: overdueDays ? dangerColor : undefined,
-  };
-}
-
 type RoutineStatInput = {
-  key: "water" | "cleaning";
+  key: "lastFed" | "water" | "cleaning";
   labelKey: string;
   noneKey: string;
   latest: Logged;
