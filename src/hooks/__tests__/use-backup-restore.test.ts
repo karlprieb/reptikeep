@@ -27,14 +27,17 @@ const restored: RestoredBackup = {
   documents: 0,
 };
 
-async function pickBackup() {
+async function pickBackup(scopes = restored.scopes) {
   jest.mocked(DocumentPicker.getDocumentAsync).mockResolvedValue({
     canceled: false,
     assets: [{ uri: "file:///backup.zip" }],
   } as never);
   jest.mocked(parseBackup).mockResolvedValue({
-    manifest: { scopes: restored.scopes },
-    data: { animals: { a1: {} }, feedings: { f1: {}, f2: {} } },
+    manifest: { scopes },
+    data:
+      scopes.husbandry === "absent"
+        ? {}
+        : { animals: { a1: {} }, feedings: { f1: {}, f2: {} } },
   } as never);
 
   const hook = await renderHook(() => useBackupRestore());
@@ -77,7 +80,7 @@ describe("useBackupRestore", () => {
     const { result } = await pickBackup();
 
     expect(result.current.pendingRestore?.summary).toBe(
-      "This backup has 1 reptile and 2 record. It will replace your current reptiles and records.",
+      "This backup has 1 reptile and 2 records. It will replace your current reptiles and records.",
     );
     expect(restoreBackup).not.toHaveBeenCalled();
 
@@ -86,8 +89,28 @@ describe("useBackupRestore", () => {
     expect(restoreBackup).toHaveBeenCalledTimes(1);
     expect(result.current.pendingRestore).toBeUndefined();
     expect(result.current.success).toEqual(restored);
+    expect(result.current.successMessage(restored)).toBe(
+      "Restored 1 reptile and 2 records.",
+    );
     expect(result.current.progress).toBeUndefined();
     expect(result.current.busy).toBe(false);
+  });
+
+  it("tells the keeper a preferences-only backup keeps reptiles and records", async () => {
+    const scopes = { husbandry: "absent", preferences: "present" } as const;
+    const { result } = await pickBackup(scopes);
+
+    expect(result.current.pendingRestore?.summary).toBe(
+      "This backup has only preferences. It will replace your current preferences and keep your reptiles and records.",
+    );
+    expect(
+      result.current.successMessage({
+        scopes,
+        animals: 0,
+        records: 0,
+        documents: 0,
+      }),
+    ).toBe("Restored your preferences.");
   });
 
   it("drops the pending backup on cancel without restoring", async () => {
