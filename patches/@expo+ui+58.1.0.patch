@@ -1,8 +1,8 @@
 diff --git a/node_modules/@expo/ui/android/src/main/java/expo/modules/ui/ExpoUIModule.kt b/node_modules/@expo/ui/android/src/main/java/expo/modules/ui/ExpoUIModule.kt
-index 5148e7c..a334aef 100644
+index 78865ea..fb7fcd4 100644
 --- a/node_modules/@expo/ui/android/src/main/java/expo/modules/ui/ExpoUIModule.kt
 +++ b/node_modules/@expo/ui/android/src/main/java/expo/modules/ui/ExpoUIModule.kt
-@@ -400,6 +400,12 @@ class ExpoUIModule : Module() {
+@@ -409,6 +409,12 @@ class ExpoUIModule : Module() {
        }
      }
  
@@ -16,7 +16,7 @@ index 5148e7c..a334aef 100644
        val onDateSelected by Event<DatePickerResult>()
  
 diff --git a/node_modules/@expo/ui/android/src/main/java/expo/modules/ui/ModifierRegistry.kt b/node_modules/@expo/ui/android/src/main/java/expo/modules/ui/ModifierRegistry.kt
-index b1431d5..09cf113 100644
+index 06f0d59..dd2d115 100644
 --- a/node_modules/@expo/ui/android/src/main/java/expo/modules/ui/ModifierRegistry.kt
 +++ b/node_modules/@expo/ui/android/src/main/java/expo/modules/ui/ModifierRegistry.kt
 @@ -70,6 +70,7 @@ import androidx.compose.ui.platform.LocalDensity
@@ -27,7 +27,7 @@ index b1431d5..09cf113 100644
  import androidx.compose.ui.semantics.semantics
  import androidx.compose.ui.unit.DpOffset
  import androidx.compose.ui.unit.dp
-@@ -738,12 +739,15 @@ object ModifierRegistry {
+@@ -740,12 +741,15 @@ object ModifierRegistry {
        val params = recordFromMap<SemanticsParams>(map, appContext)
        val type = params.contentType.toContentType()
        val description = params.contentDescription
@@ -221,10 +221,10 @@ index 0000000..530d89f
 +  }
 +}
 diff --git a/node_modules/@expo/ui/build/jetpack-compose/modifiers/index.d.ts b/node_modules/@expo/ui/build/jetpack-compose/modifiers/index.d.ts
-index 7326d9b..19755ec 100644
+index d936df9..9d66b82 100644
 --- a/node_modules/@expo/ui/build/jetpack-compose/modifiers/index.d.ts
 +++ b/node_modules/@expo/ui/build/jetpack-compose/modifiers/index.d.ts
-@@ -344,6 +344,14 @@ export type SemanticsConfig = {
+@@ -351,6 +351,14 @@ export type SemanticsConfig = {
       * content does not read well aloud, as with an abbreviation or a glyph.
       */
      contentDescription?: string;
@@ -294,10 +294,10 @@ index 170de73..1e67acf 100644
          .applyImageModifiers(props.modifiers, appContext: props.appContext)
          .applyOnTapGesture(useTapGesture: props.useTapGesture, eventDispatcher: props.onTap)
 diff --git a/node_modules/@expo/ui/src/jetpack-compose/modifiers/index.ts b/node_modules/@expo/ui/src/jetpack-compose/modifiers/index.ts
-index 08143ae..fb3e49a 100644
+index 046e24d..37760c8 100644
 --- a/node_modules/@expo/ui/src/jetpack-compose/modifiers/index.ts
 +++ b/node_modules/@expo/ui/src/jetpack-compose/modifiers/index.ts
-@@ -488,6 +488,21 @@ export type SemanticsConfig = {
+@@ -498,6 +498,21 @@ export type SemanticsConfig = {
     * content does not read well aloud, as with an abbreviation or a glyph.
     */
    contentDescription?: string;
