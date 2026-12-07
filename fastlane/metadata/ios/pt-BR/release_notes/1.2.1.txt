@@ -1,0 +1,4 @@
+Um réptil com rotina de alimentação que nunca comeu agora aparece como atrasado quando o prazo passa desde que você o adicionou, em vez de "Nunca alimentado".
+O app não pede mais permissão de notificações do nada, como logo ao abrir ou depois de restaurar um backup. Ele pede quando você ativa um lembrete.
+Restaurar um backup agora conta répteis e registros direito, mantém as configurações de etiqueta e usa bem menos memória quando há muitas fotos e documentos.
+Apagar um réptil ou a foto dele agora também libera o espaço das fotos salvas antes de uma atualização do app.

@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.2.1] - 2026-12-07
+
 ### Fixed
 
 - Restoring a backup now counts reptiles and records separately, so a backup with one reptile and several records no longer reads "1 reptile and 3 record". A backup with only preferences now says it will keep your reptiles and records, instead of warning that it will replace them.
@@ -234,7 +236,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **About screen** with the app version and a link to the repository.
 - **Reset app data** in Settings, which permanently clears every reptile and record on the device.
 
-[Unreleased]: https://github.com/karlprieb/reptikeep/compare/1.2.0...HEAD
+[Unreleased]: https://github.com/karlprieb/reptikeep/compare/1.2.1...HEAD
+[1.2.1]: https://github.com/karlprieb/reptikeep/compare/1.2.0...1.2.1
 [1.2.0]: https://github.com/karlprieb/reptikeep/compare/1.1.0...1.2.0
 [1.1.0]: https://github.com/karlprieb/reptikeep/compare/1.0.0...1.1.0
 [1.0.0]: https://github.com/karlprieb/reptikeep/compare/0.8.0...1.0.0

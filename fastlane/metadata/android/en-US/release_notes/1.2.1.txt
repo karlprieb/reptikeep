@@ -1,0 +1,3 @@
+A reptile with a feeding schedule that has never been fed now shows as overdue once its schedule has passed since you added it, instead of "Never fed".
+The app no longer asks for notification permission out of the blue. It asks when you turn on a reminder.
+Restoring a backup now counts reptiles and records correctly, keeps your label print settings and uses much less memory.
