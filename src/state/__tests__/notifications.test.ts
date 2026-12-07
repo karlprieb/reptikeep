@@ -3,7 +3,10 @@ import { Platform } from "react-native";
 
 import { addAnimal, clearAnimals, type Animal } from "@/state/animal";
 import { careSchedules$ } from "@/state/care-schedule";
-import { rescheduleSoon } from "@/state/notifications";
+import {
+  askForReminderPermission,
+  rescheduleSoon,
+} from "@/state/notifications";
 import { reminders$ } from "@/state/reminders";
 
 const scheduled = Notifications.scheduleNotificationAsync as jest.Mock;
@@ -65,7 +68,7 @@ it("never asks for permission for birthdays alone", async () => {
   expect(scheduled).not.toHaveBeenCalled();
 });
 
-it("still asks for permission when a care reminder is due", async () => {
+it("never asks for permission while scheduling, even with a care reminder due", async () => {
   (Notifications.getPermissionsAsync as jest.Mock).mockResolvedValueOnce({
     granted: false,
     canAskAgain: true,
@@ -74,7 +77,34 @@ it("still asks for permission when a care reminder is due", async () => {
 
   await reschedule();
 
-  expect(Notifications.requestPermissionsAsync).toHaveBeenCalledTimes(1);
+  expect(Notifications.requestPermissionsAsync).not.toHaveBeenCalled();
+  expect(scheduled).not.toHaveBeenCalled();
+});
+
+describe("askForReminderPermission", () => {
+  beforeEach(() => {
+    (Notifications.getPermissionsAsync as jest.Mock).mockResolvedValueOnce({
+      granted: false,
+      canAskAgain: true,
+    });
+  });
+
+  it("asks once a care reminder is on, then schedules it", async () => {
+    careSchedules$.set({ water: { frequency: "daily" } });
+
+    await askForReminderPermission();
+    await reschedule();
+
+    expect(Notifications.requestPermissionsAsync).toHaveBeenCalledTimes(1);
+    expect(scheduled).toHaveBeenCalled();
+  });
+
+  it("does not ask for birthdays alone", async () => {
+    await askForReminderPermission();
+    await reschedule();
+
+    expect(Notifications.requestPermissionsAsync).not.toHaveBeenCalled();
+  });
 });
 
 it("schedules nothing when birthdays are turned off", async () => {

@@ -129,12 +129,7 @@ async function reschedule(): Promise<void> {
   if (run !== generation || (days.length === 0 && birthdays.length === 0))
     return;
 
-  const asked = await reminderPermission();
-  const permission =
-    asked === "ask" && days.length > 0
-      ? await requestReminderPermission()
-      : asked;
-  if (permission !== "granted" || run !== generation) return;
+  if ((await reminderPermission()) !== "granted" || run !== generation) return;
 
   await ensureCareChannel();
   if (run !== generation) return;
@@ -188,6 +183,15 @@ async function reschedule(): Promise<void> {
 
     if (run !== generation) return;
   }
+}
+
+export async function askForReminderPermission(): Promise<void> {
+  const careOn =
+    careReminders(animals$.peek(), careSchedules$.peek(), careLookups())
+      .length > 0;
+  if (!careOn || (await reminderPermission()) !== "ask") return;
+
+  if ((await requestReminderPermission()) === "granted") rescheduleSoon();
 }
 
 export function rescheduleSoon(): void {

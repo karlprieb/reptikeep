@@ -53,7 +53,10 @@ import {
 } from "@/utils/format-date";
 import { addAnimal, createAnimal, type Animal } from "@/state/animal";
 import { reminders$ } from "@/state/reminders";
-import { requestReminderPermission } from "@/state/notifications";
+import {
+  askForReminderPermission,
+  requestReminderPermission,
+} from "@/state/notifications";
 
 const SEX_VALUES: Animal["sex"][] = ["unknown", "male", "female"];
 
@@ -406,6 +409,7 @@ export function useReptileForm(animal?: Animal) {
       : saveNew(fields, photo);
     try {
       await saved;
+      void askForReminderPermission();
       router.back();
     } catch {
       setSaveError(t("reptileForm.photoSaveError"));

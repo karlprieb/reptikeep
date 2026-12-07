@@ -6,6 +6,7 @@ import {
   type CareRoutine,
   type CareSchedule,
 } from "@/state/care-schedule";
+import { askForReminderPermission } from "@/state/notifications";
 import {
   careScheduleFromFields,
   isScheduleValid,
@@ -54,6 +55,7 @@ export function useCareScheduleEditor(
   const setEnabled = (on: boolean) => {
     setSelectionState("weekly");
     careSchedules$[routine].set(on ? { frequency: "weekly" } : undefined);
+    if (on) void askForReminderPermission();
   };
 
   return {
