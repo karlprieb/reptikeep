@@ -102,6 +102,21 @@ describe("buildAnimalRowModel", () => {
     expect(
       buildAnimalRowModel(t, animal, "2026-02-01T12:00:00.000Z").label,
     ).not.toContain("Last fed");
-    expect(buildAnimalRowModel(t, animal).label).toContain("Never fed");
+    expect(
+      buildAnimalRowModel(t, {
+        ...animal,
+        createdAt: "2026-03-08T12:00:00.000Z",
+      }).label,
+    ).toContain("Never fed");
+  });
+
+  it("counts a never-fed animal as overdue from when it was added", () => {
+    const row = buildAnimalRowModel(t, animal);
+
+    expect(row.feeding.overdue).toBe(true);
+    expect(row.label).toContain("62 days overdue");
+    expect(
+      buildAnimalCardModel(t, { animal }).overdueTasks.map((task) => task.id),
+    ).toEqual(["feed"]);
   });
 });

@@ -47,10 +47,15 @@ export function buildAnimalCardModel(
   }: AnimalCardModelInput,
 ) {
   const sex = animalSexLabel(t, animal.sex);
-  const feeding = feedingStatus(t, lastFedAt, animal.feedingSchedule);
+  const feeding = feedingStatus(
+    t,
+    lastFedAt,
+    animal.feedingSchedule,
+    animal.createdAt,
+  );
   const { water, cleaning } = overdueRoutines({
     feedingSchedule: animal.feedingSchedule,
-    lastFedAt,
+    lastFedAt: lastFedAt ?? animal.createdAt,
     waterSchedule,
     lastWaterChangeAt,
     cleaningSchedule,
@@ -84,7 +89,12 @@ export function buildAnimalRowModel(
   animal: Animal,
   lastFedAt?: string,
 ) {
-  const feeding = feedingStatus(t, lastFedAt, animal.feedingSchedule);
+  const feeding = feedingStatus(
+    t,
+    lastFedAt,
+    animal.feedingSchedule,
+    animal.createdAt,
+  );
 
   return {
     feeding,
