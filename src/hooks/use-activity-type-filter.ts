@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import type { ActivityTypeFilterProps } from "@/components/activity-type-filter.types";
 import type { ActivityType } from "@/constants/theme";
 
-export type ActivityTypeChip = {
+type ActivityTypeChip = {
   key: string;
   type: ActivityType | null;
   label: string;

@@ -13,7 +13,7 @@ type PageHeaderAction = Pick<
   key: string;
 };
 
-export type PageHeaderProps = {
+type PageHeaderProps = {
   title: string;
   actions?: readonly PageHeaderAction[];
   menu?: ReactNode;

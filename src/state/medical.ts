@@ -35,7 +35,7 @@ export interface MedicalActivity extends ActivityRecord {
 export const medicalKind = (record: MedicalActivity): MedicalKind =>
   record.kind ?? "general";
 
-export type CreateMedicalInput = Omit<
+type CreateMedicalInput = Omit<
   MedicalActivity,
   "id" | "createdAt" | "occurredAt"
 > & {

@@ -38,7 +38,7 @@ export interface Animal {
   reminders?: Partial<Record<ReminderRoutine, boolean>>;
 }
 
-export type CreateAnimalInput = Omit<Animal, "id" | "createdAt" | "sex"> & {
+type CreateAnimalInput = Omit<Animal, "id" | "createdAt" | "sex"> & {
   sex?: Animal["sex"];
 };
 

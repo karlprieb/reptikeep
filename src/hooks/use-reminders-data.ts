@@ -26,7 +26,7 @@ export type DueState = {
   color: string;
 };
 
-export const REMINDERS_PAGE = 60;
+const REMINDERS_PAGE = 60;
 
 export function useRemindersData() {
   const { t } = useTranslation();

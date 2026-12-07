@@ -7,7 +7,7 @@ export interface ShedActivity extends ActivityRecord {
   notes?: string;
 }
 
-export type CreateShedInput = Omit<
+type CreateShedInput = Omit<
   ShedActivity,
   "id" | "createdAt" | "occurredAt" | "issues"
 > & {

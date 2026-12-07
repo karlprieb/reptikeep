@@ -8,7 +8,7 @@ import type { FeedingActivity } from "./feeding";
 import type { HabitatActivity } from "./habitat";
 import { persistedAsWritten, persistPlugin } from "./persist";
 
-export type AnimalSummary = {
+type AnimalSummary = {
   lastFedAt?: string;
   lastWaterAt?: string;
   lastCleanAt?: string;
@@ -58,6 +58,31 @@ export const changedWater = (habitat: HabitatActivity) => habitat.water;
 export const cleanedEnclosure = (habitat: HabitatActivity) =>
   habitat.cleaning === true;
 
+type SummaryField = Exclude<keyof AnimalSummary, "lastByType">;
+
+type SummaryRule<T extends ActivityRecord> = {
+  field: SummaryField;
+  qualifies: (record: T) => boolean;
+};
+
+const SUMMARY_RULES: {
+  feed: SummaryRule<FeedingActivity>[];
+  habitat: SummaryRule<HabitatActivity>[];
+} = {
+  feed: [{ field: "lastFedAt", qualifies: wasAccepted }],
+  habitat: [
+    { field: "lastWaterAt", qualifies: changedWater },
+    { field: "lastCleanAt", qualifies: cleanedEnclosure },
+  ],
+};
+
+function rulesFor(type: ActivityType): SummaryRule<ActivityRecord>[] {
+  const rules = SUMMARY_RULES as Partial<
+    Record<ActivityType, SummaryRule<ActivityRecord>[]>
+  >;
+  return rules[type] ?? [];
+}
+
 export function summarize<T extends ActivityRecord>(
   type: ActivityType,
   animalId: string,
@@ -72,15 +97,8 @@ export function summarize<T extends ActivityRecord>(
     },
   };
 
-  if (type === "feed") {
-    const feedings = records as unknown as Record<string, FeedingActivity>;
-    next.lastFedAt = latestFor(feedings, animalId, wasAccepted);
-  }
-
-  if (type === "habitat") {
-    const habitats = records as unknown as Record<string, HabitatActivity>;
-    next.lastWaterAt = latestFor(habitats, animalId, changedWater);
-    next.lastCleanAt = latestFor(habitats, animalId, cleanedEnclosure);
+  for (const { field, qualifies } of rulesFor(type)) {
+    next[field] = latestFor(records, animalId, qualifies);
   }
 
   summaries$.set({ ...summaries$.peek(), [animalId]: next });
@@ -90,39 +108,19 @@ export function summarizeAll<T extends ActivityRecord>(
   type: ActivityType,
   records: Record<string, T>,
 ): void {
+  const rules = rulesFor(type);
   const byAnimal: Record<
     string,
-    {
-      newest?: string;
-      lastFedAt?: string;
-      lastWaterAt?: string;
-      lastCleanAt?: string;
-    }
+    { newest?: string } & Partial<Record<SummaryField, string>>
   > = {};
 
   for (const record of Object.values(records)) {
-    let entry = byAnimal[record.animalId];
-    if (!entry) {
-      entry = {};
-      byAnimal[record.animalId] = entry;
-    }
-
+    const entry = (byAnimal[record.animalId] ??= {});
     entry.newest = latest(entry.newest, record.occurredAt);
 
-    if (type === "feed") {
-      const feeding = record as unknown as FeedingActivity;
-      if (wasAccepted(feeding)) {
-        entry.lastFedAt = latest(entry.lastFedAt, record.occurredAt);
-      }
-    }
-
-    if (type === "habitat") {
-      const habitat = record as unknown as HabitatActivity;
-      if (changedWater(habitat)) {
-        entry.lastWaterAt = latest(entry.lastWaterAt, record.occurredAt);
-      }
-      if (cleanedEnclosure(habitat)) {
-        entry.lastCleanAt = latest(entry.lastCleanAt, record.occurredAt);
+    for (const { field, qualifies } of rules) {
+      if (qualifies(record)) {
+        entry[field] = latest(entry[field], record.occurredAt);
       }
     }
   }
@@ -135,12 +133,7 @@ export function summarizeAll<T extends ActivityRecord>(
       ...existing,
       lastByType: { ...existing.lastByType, [type]: entry.newest },
     };
-
-    if (type === "feed") next.lastFedAt = entry.lastFedAt;
-    if (type === "habitat") {
-      next.lastWaterAt = entry.lastWaterAt;
-      next.lastCleanAt = entry.lastCleanAt;
-    }
+    for (const { field } of rules) next[field] = entry[field];
 
     updated[animalId] = next;
   }

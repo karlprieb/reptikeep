@@ -7,7 +7,7 @@ export interface WeightActivity extends ActivityRecord {
   notes?: string;
 }
 
-export type CreateWeightInput = Omit<
+type CreateWeightInput = Omit<
   WeightActivity,
   "id" | "createdAt" | "occurredAt" | "weight"
 > & {

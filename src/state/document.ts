@@ -43,7 +43,7 @@ export function newDocumentId(): string {
   return randomUUID();
 }
 
-export function assertValidDocumentLink(document: AnimalDocument): void {
+function assertValidDocumentLink(document: AnimalDocument): void {
   const hasType = document.activityType !== undefined;
   const hasId = document.activityId !== undefined;
   if (hasType !== hasId)

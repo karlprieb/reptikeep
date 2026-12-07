@@ -82,7 +82,7 @@ import CHECK_ICON from "@/assets/images/icons/check.xml";
 import CLOSE_ICON from "@/assets/images/icons/close.xml";
 import DROPDOWN_ICON from "@/assets/images/icons/arrow-drop-down.xml";
 
-export type FormSheetTopBarProps = {
+type FormSheetTopBarProps = {
   namespace: string;
   animalName?: string;
   editing?: boolean;
@@ -217,7 +217,7 @@ const topBarStyles = StyleSheet.create({
 
 const closeSheet = () => router.back();
 
-export type FormScaffoldProps = {
+type FormScaffoldProps = {
   topBar: Omit<
     FormSheetTopBarProps,
     "lifted" | "insetsTop" | "iconSize" | "onCancel"

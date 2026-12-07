@@ -27,7 +27,7 @@ import {
   INHERIT_OPTION,
 } from "@/utils/form-sheet-shared";
 
-export type FormSheetChromeProps = {
+type FormSheetChromeProps = {
   namespace: string;
   animalName?: string;
   editing?: boolean;

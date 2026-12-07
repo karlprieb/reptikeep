@@ -5,7 +5,7 @@ const IMPLAUSIBLE_CHANGE_RATIO = 0.5;
 
 export type WeightChangeDirection = "up" | "down" | "flat";
 
-export type WeightChange = {
+type WeightChange = {
   deltaGrams: number;
   percent: number;
   implausible: boolean;

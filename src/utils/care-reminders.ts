@@ -25,7 +25,7 @@ export type ReminderDay = {
   routines: { routine: ReminderRoutine; names: string[] }[];
 };
 
-export type Birthday = {
+type Birthday = {
   animalId: string;
   name: string;
   date: string;

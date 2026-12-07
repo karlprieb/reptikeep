@@ -55,7 +55,7 @@ export const ACTIVITY_CARDS: ActivityCard[] = [
   },
 ];
 
-export const HEALTH_CARDS: ActivityCard[] = [
+const HEALTH_CARDS: ActivityCard[] = [
   {
     type: "medical",
     kind: "regurgitation",

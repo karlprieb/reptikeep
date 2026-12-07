@@ -19,14 +19,14 @@ const WEIGHT_NAMES: Record<number, FontWeightName> = {
   900: "black",
 };
 
-export type TypeFontParams = {
+type TypeFontParams = {
   family?: string;
   size: number;
   textStyle: TextStyleAnchor;
   weight?: FontWeightName;
 };
 
-export type TypeFontOptions = {
+type TypeFontOptions = {
   systemFace?: boolean;
 };
 

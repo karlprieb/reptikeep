@@ -20,7 +20,7 @@ export function useAnimalRoute() {
   return { id, animal, activityId };
 }
 
-export type AnimalNotFoundProps = {
+type AnimalNotFoundProps = {
   title?: string;
   description?: string;
 };

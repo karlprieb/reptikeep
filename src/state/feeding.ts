@@ -11,7 +11,7 @@ export interface FeedingActivity extends ActivityRecord {
   refused: boolean;
 }
 
-export type CreateFeedingInput = Omit<
+type CreateFeedingInput = Omit<
   FeedingActivity,
   "id" | "createdAt" | "occurredAt" | "frozen" | "refused"
 > & {

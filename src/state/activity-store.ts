@@ -97,14 +97,3 @@ export function createActivityStore<T extends ActivityRecord>(
     },
   };
 }
-
-export function forAnimal<T extends ActivityRecord>(
-  animalId: string,
-  records: Record<string, T>,
-): T[] {
-  return Object.values(records)
-    .filter((record) => record.animalId === animalId)
-    .map((record) => ({ record, occurred: Date.parse(record.occurredAt) }))
-    .sort((a, b) => b.occurred - a.occurred)
-    .map((item) => item.record);
-}

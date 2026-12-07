@@ -10,7 +10,7 @@ export const SEX_SYMBOLS: Record<Animal["sex"], string | null> = {
 
 export const CARD_ASPECT_RATIO = 0.8;
 
-export type OverdueInput = {
+type OverdueInput = {
   feedingSchedule?: CareSchedule;
   lastFedAt?: string;
   waterSchedule?: CareSchedule;

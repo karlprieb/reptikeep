@@ -57,7 +57,7 @@ export function projectSparkline(
   }));
 }
 
-export type WeightAxisGuides = {
+type WeightAxisGuides = {
   minWeight: number;
   maxWeight: number;
   firstDate: string;

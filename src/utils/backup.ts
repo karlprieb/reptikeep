@@ -77,7 +77,7 @@ type Scopes = {
   preferences: "present" | "absent";
 };
 
-export type BackupSelection = {
+type BackupSelection = {
   animalIds: string[];
   includePreferences: boolean;
 };

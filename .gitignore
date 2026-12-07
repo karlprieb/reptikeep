@@ -30,6 +30,9 @@ yarn-error.*
 .DS_Store
 *.pem
 
+# Maestro screenshots
+/*.png
+
 # local env files
 .env*.local
 
