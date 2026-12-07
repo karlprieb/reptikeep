@@ -1,4 +1,12 @@
-import { Directory, File, FileMode, Paths } from "expo-file-system";
+import { File, FileMode } from "expo-file-system";
+
+import {
+  clearManagedFiles,
+  deleteManagedFile,
+  managedDirectory,
+  managedFileUri,
+  safeFileId,
+} from "@/utils/managed-files";
 
 export const DOCUMENT_EXTENSIONS = ["pdf", "jpg", "png", "heic"] as const;
 export type DocumentExtension = (typeof DOCUMENT_EXTENSIONS)[number];
@@ -49,24 +57,13 @@ export class DocumentTooLargeError extends Error {
   }
 }
 
-function getManagedDirectory(): Directory {
-  return new Directory(Paths.document, MANAGED_DIRECTORY_NAME);
-}
-
-function getSafeDocumentId(documentId: string): string {
-  const safeDocumentId = documentId.replace(/[^a-z0-9_-]/gi, "");
-  if (!safeDocumentId)
-    throw new Error("Document id cannot be used as a file name");
-  return safeDocumentId;
-}
-
 export function managedAnimalDocumentUri(
   documentId: string,
   extension: DocumentExtension,
 ): string {
   return new File(
-    getManagedDirectory(),
-    `${getSafeDocumentId(documentId)}.${extension}`,
+    managedDirectory(MANAGED_DIRECTORY_NAME),
+    `${safeFileId(documentId)}.${extension}`,
   ).uri;
 }
 
@@ -141,10 +138,10 @@ export async function importAnimalDocument(
   extension: DocumentExtension,
 ): Promise<{ uri: string; size: number }> {
   const size = measureSource(sourceUri);
-  const directory = getManagedDirectory();
+  const directory = managedDirectory(MANAGED_DIRECTORY_NAME);
   directory.create({ idempotent: true, intermediates: true });
 
-  const filename = `${getSafeDocumentId(documentId)}.${extension}`;
+  const filename = `${safeFileId(documentId)}.${extension}`;
   const stagingFile = new File(directory, `${filename}${STAGING_SUFFIX}`);
   const destination = new File(directory, filename);
 
@@ -163,12 +160,12 @@ export function writeAnimalDocument(
   extension: DocumentExtension,
   bytes: Uint8Array,
 ): string {
-  const directory = getManagedDirectory();
+  const directory = managedDirectory(MANAGED_DIRECTORY_NAME);
   directory.create({ idempotent: true, intermediates: true });
 
   const destination = new File(
     directory,
-    `${getSafeDocumentId(documentId)}.${extension}`,
+    `${safeFileId(documentId)}.${extension}`,
   );
   destination.writeSync(bytes);
 
@@ -176,16 +173,7 @@ export function writeAnimalDocument(
 }
 
 export function getAnimalDocumentUri(document: string): string {
-  const fileName = document.split("/").pop();
-  return fileName ? new File(getManagedDirectory(), fileName).uri : document;
-}
-
-export function isManagedAnimalDocument(uri: string): boolean {
-  const directoryUri = getManagedDirectory().uri.replace(/\/$/, "");
-  if (!uri.startsWith(`${directoryUri}/`)) return false;
-
-  const name = uri.slice(directoryUri.length + 1);
-  return name.length > 0 && !name.includes("/");
+  return managedFileUri(MANAGED_DIRECTORY_NAME, document);
 }
 
 export function readAnimalDocumentBytes(
@@ -196,16 +184,9 @@ export function readAnimalDocumentBytes(
 }
 
 export function deleteManagedAnimalDocument(document?: string): void {
-  if (!document) return;
-
-  const uri = getAnimalDocumentUri(document);
-  if (!isManagedAnimalDocument(uri)) return;
-
-  const file = new File(uri);
-  if (file.exists) file.delete();
+  deleteManagedFile(MANAGED_DIRECTORY_NAME, document);
 }
 
 export function clearManagedAnimalDocuments(): void {
-  const directory = getManagedDirectory();
-  if (directory.exists) directory.delete();
+  clearManagedFiles(MANAGED_DIRECTORY_NAME);
 }
