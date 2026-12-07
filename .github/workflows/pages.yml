@@ -37,7 +37,7 @@ jobs:
           cp -r website/assets dist/assets
           cp website/CNAME dist/CNAME
 
-          npx --yes html-minifier-terser \
+          npx --yes html-minifier-terser@7.2.0 \
             --collapse-whitespace \
             --remove-comments \
             --remove-redundant-attributes \
@@ -50,7 +50,7 @@ jobs:
             --output-dir dist \
             --file-ext html
 
-          npx --yes clean-css-cli --output dist/assets/style.css website/assets/style.css
+          npx --yes clean-css-cli@5.6.3 --output dist/assets/style.css website/assets/style.css
 
           cp -r website/.well-known dist/.well-known
           cp website/.nojekyll dist/.nojekyll

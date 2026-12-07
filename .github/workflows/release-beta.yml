@@ -1,0 +1,16 @@
+name: Release Beta
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  testflight:
+    uses: ./.github/workflows/testflight.yml
+    secrets: inherit
+
+  play-store:
+    uses: ./.github/workflows/play-store-beta.yml
+    secrets: inherit

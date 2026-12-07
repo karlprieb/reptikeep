@@ -17,7 +17,8 @@ permissions:
 
 jobs:
   release:
-    runs-on: macos-26
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
 
