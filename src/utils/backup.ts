@@ -1,21 +1,28 @@
-import { batch, syncState, when } from "@legendapp/state";
+import { batch, syncState, when, type Observable } from "@legendapp/state";
 import * as Sharing from "expo-sharing";
 import { Directory, File, Paths } from "expo-file-system";
 import { unzipSync, zipSync, type Zippable } from "fflate";
 
 import { activityStores, resummarizeActivities } from "@/state/activity-stores";
 import { animals$, type Animal } from "@/state/animal";
-import { careSchedules$ } from "@/state/care-schedule";
+import { careSchedules$, SCHEDULE_FREQUENCIES } from "@/state/care-schedule";
+import { DEFECATION_TYPES } from "@/state/defecation";
 import {
   documents$,
   DOCUMENT_KINDS,
   type AnimalDocument,
   type DocumentKind,
 } from "@/state/document";
-import { defaults$ } from "@/state/logging-defaults";
+import { defaults$, FEEDING_MEASURES } from "@/state/logging-defaults";
 import { MEDICAL_KINDS } from "@/state/medical";
 import { reminders$ } from "@/state/reminders";
-import { setLanguage, settings$ } from "@/state/settings";
+import {
+  LANGUAGE_OPTIONS,
+  setLanguage,
+  settings$,
+  VIEW_MODES,
+} from "@/state/settings";
+import { SORT_DIRECTIONS, SORT_FIELDS } from "@/utils/animal-sort";
 import {
   DOCUMENT_EXTENSIONS,
   MAX_DOCUMENT_BYTES,
@@ -34,6 +41,7 @@ import {
   managedAnimalPhotoUri,
 } from "@/utils/animal-photo-storage";
 import { TEXT_LIMITS, clampTextFields } from "@/utils/text-limits";
+import { WEIGHT_UNITS } from "@/utils/weight-unit";
 
 const FORMAT = "app.reptikeep.backup";
 const VERSION = 6;
@@ -60,6 +68,10 @@ const activityTables = {
 const activityNames = Object.keys(activityTables) as ActivityTable[];
 type ActivityTable = keyof typeof activityTables;
 type Table = Record<string, Record<string, unknown>>;
+const writableTables = activityTables as unknown as Record<
+  ActivityTable,
+  Observable<Table>
+>;
 type Scopes = {
   husbandry: "all" | "selected" | "absent";
   preferences: "present" | "absent";
@@ -123,6 +135,17 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
     !Array.isArray(value) &&
     Object.getPrototypeOf(value) === Object.prototype
   );
+}
+
+const SEXES = ["unknown", "male", "female"] as const;
+const FIXED_FREQUENCIES = SCHEDULE_FREQUENCIES.filter(
+  (frequency) => frequency !== "custom",
+);
+const LANGUAGES = LANGUAGE_OPTIONS.map((option) => option.value);
+const LEGACY_SINGLE_VIEW = "single";
+
+function oneOf<T>(values: readonly T[], value: unknown): value is T {
+  return (values as readonly unknown[]).includes(value);
 }
 
 function sameAnimal(target: unknown, animalId: unknown): boolean {
@@ -286,11 +309,7 @@ function validSchedule(value: unknown, allowOff = false): boolean {
   if (allowOff && value.frequency === "off")
     return Object.keys(value).length === 1;
 
-  if (
-    ["daily", "everyOtherDay", "weekly", "everyTwoWeeks", "monthly"].includes(
-      value.frequency,
-    )
-  )
+  if (oneOf(FIXED_FREQUENCIES, value.frequency))
     return Object.keys(value).length === 1;
 
   return (
@@ -327,7 +346,7 @@ function validAnimal(
     value.id !== id ||
     !validInstant(value.createdAt) ||
     typeof value.name !== "string" ||
-    !["unknown", "male", "female"].includes(value.sex as string)
+    !oneOf(SEXES, value.sex)
   )
     return false;
 
@@ -355,13 +374,13 @@ function validAnimal(
         "poopType",
       ]) ||
       (value.defaults.mealMeasure !== undefined &&
-        !["amount", "weight"].includes(value.defaults.mealMeasure as string)) ||
+        !oneOf(FEEDING_MEASURES, value.defaults.mealMeasure)) ||
       (value.defaults.frozen !== undefined &&
         typeof value.defaults.frozen !== "boolean") ||
       (value.defaults.weightUnit !== undefined &&
-        !["g", "kg", "lb"].includes(value.defaults.weightUnit as string)) ||
+        !oneOf(WEIGHT_UNITS, value.defaults.weightUnit)) ||
       (value.defaults.poopType !== undefined &&
-        !["poop", "urate", "both"].includes(value.defaults.poopType as string)))
+        !oneOf(DEFECATION_TYPES, value.defaults.poopType)))
   )
     return false;
 
@@ -477,8 +496,7 @@ function validActivity(
 
   if (name === "defecations")
     return (
-      typeof record.issues === "boolean" &&
-      ["poop", "urate", "both"].includes(record.type as string)
+      typeof record.issues === "boolean" && oneOf(DEFECATION_TYPES, record.type)
     );
 
   if (name === "medical")
@@ -487,8 +505,7 @@ function validActivity(
       record.summary.trim().length > 0 &&
       record.summary.length <= TEXT_LIMITS.summary &&
       (record.notes === undefined || typeof record.notes === "string") &&
-      (record.kind === undefined ||
-        (MEDICAL_KINDS as readonly unknown[]).includes(record.kind)) &&
+      (record.kind === undefined || oneOf(MEDICAL_KINDS, record.kind)) &&
       (record.feedingId === undefined ||
         (record.kind === "regurgitation" &&
           safeId(record.feedingId) &&
@@ -499,6 +516,24 @@ function validActivity(
     typeof record.water === "boolean" &&
     (record.cleaning === undefined || typeof record.cleaning === "boolean")
   );
+}
+
+function validMedicalLink(
+  document: Record<string, unknown>,
+  medical: Record<string, { animalId?: unknown }>,
+): boolean {
+  if (document.activityType === undefined && document.activityId === undefined)
+    return true;
+
+  if (
+    document.activityType !== "medical" ||
+    document.kind !== "medical" ||
+    !safeId(document.activityId)
+  )
+    return false;
+
+  const activity = medical[document.activityId];
+  return !!activity && activity.animalId === document.animalId;
 }
 
 function validDocument(
@@ -541,21 +576,7 @@ function validDocument(
   )
     return false;
 
-  const hasActivityType = record.activityType !== undefined;
-  const hasActivityId = record.activityId !== undefined;
-  if (hasActivityType !== hasActivityId) return false;
-  if (hasActivityId && !safeId(record.activityId)) return false;
-  if (hasActivityType) {
-    if (
-      schemaVersion < 4 ||
-      record.activityType !== "medical" ||
-      record.kind !== "medical" ||
-      !safeId(record.activityId)
-    )
-      return false;
-    const activity = (activities.medical ?? {})[record.activityId];
-    if (!activity || activity.animalId !== record.animalId) return false;
-  }
+  if (!validMedicalLink(record, activities.medical ?? {})) return false;
 
   const entry = entries[id];
 
@@ -684,15 +705,14 @@ function validate(parsed: ParsedBackup): void {
     const schedules = data.careSchedules!;
     if (
       !exactKeys(settings, ["language", "reptileSort", "reptileView"]) ||
-      !["system", "en", "pt-BR"].includes(settings.language as string) ||
+      !oneOf(LANGUAGES, settings.language) ||
       !isPlainObject(settings.reptileSort) ||
       !exactKeys(settings.reptileSort, ["field", "direction"]) ||
-      !["name", "commonName", "scientificName", "lastActivity"].includes(
-        settings.reptileSort.field as string,
-      ) ||
-      !["asc", "desc"].includes(settings.reptileSort.direction as string) ||
-      !["cards", "single", "grid", "list"].includes(
-        settings.reptileView as string,
+      !oneOf(SORT_FIELDS, settings.reptileSort.field) ||
+      !oneOf(SORT_DIRECTIONS, settings.reptileSort.direction) ||
+      !(
+        settings.reptileView === LEGACY_SINGLE_VIEW ||
+        oneOf(VIEW_MODES, settings.reptileView)
       ) ||
       !exactKeys(defaults, [
         "mealMeasure",
@@ -700,10 +720,10 @@ function validate(parsed: ParsedBackup): void {
         "weightUnit",
         "poopType",
       ]) ||
-      !["amount", "weight"].includes(defaults.mealMeasure as string) ||
+      !oneOf(FEEDING_MEASURES, defaults.mealMeasure) ||
       typeof defaults.frozen !== "boolean" ||
-      !["g", "kg", "lb"].includes(defaults.weightUnit as string) ||
-      !["poop", "urate", "both"].includes(defaults.poopType as string) ||
+      !oneOf(WEIGHT_UNITS, defaults.weightUnit) ||
+      !oneOf(DEFECATION_TYPES, defaults.poopType) ||
       !exactKeys(
         reminders,
         schemaVersion >= 6
@@ -747,29 +767,6 @@ async function waitForHydration(): Promise<void> {
   );
 }
 
-function replaceActivityTable(name: ActivityTable, value: Table): void {
-  switch (name) {
-    case "feedings":
-      activityTables.feedings.set(value as never);
-      break;
-    case "weights":
-      activityTables.weights.set(value as never);
-      break;
-    case "sheds":
-      activityTables.sheds.set(value as never);
-      break;
-    case "defecations":
-      activityTables.defecations.set(value as never);
-      break;
-    case "habitats":
-      activityTables.habitats.set(value as never);
-      break;
-    case "medical":
-      activityTables.medical.set(value as never);
-      break;
-  }
-}
-
 function recordCount(data: BackupData): number {
   return activityNames.reduce(
     (count, name) => count + Object.keys(data[name] ?? {}).length,
@@ -803,23 +800,17 @@ function remindersForBackup(
 export function animalForBackup(animal: Animal): Animal {
   const defaults = animal.defaults
     ? {
-        mealMeasure: ["amount", "weight"].includes(
-          animal.defaults.mealMeasure as string,
-        )
+        mealMeasure: oneOf(FEEDING_MEASURES, animal.defaults.mealMeasure)
           ? animal.defaults.mealMeasure
           : undefined,
         frozen:
           typeof animal.defaults.frozen === "boolean"
             ? animal.defaults.frozen
             : undefined,
-        weightUnit: ["g", "kg", "lb"].includes(
-          animal.defaults.weightUnit as string,
-        )
+        weightUnit: oneOf(WEIGHT_UNITS, animal.defaults.weightUnit)
           ? animal.defaults.weightUnit
           : undefined,
-        poopType: ["poop", "urate", "both"].includes(
-          animal.defaults.poopType as string,
-        )
+        poopType: oneOf(DEFECATION_TYPES, animal.defaults.poopType)
           ? animal.defaults.poopType
           : undefined,
       }
@@ -832,9 +823,7 @@ export function animalForBackup(animal: Animal): Animal {
     name: animal.name,
     commonName: animal.commonName,
     scientificName: animal.scientificName,
-    sex: ["unknown", "male", "female"].includes(animal.sex)
-      ? animal.sex
-      : "unknown",
+    sex: oneOf(SEXES, animal.sex) ? animal.sex : "unknown",
     birthDate: validCalendarDate(animal.birthDate)
       ? animal.birthDate
       : undefined,
@@ -859,24 +848,9 @@ export function animalForBackup(animal: Animal): Animal {
 }
 
 function isBackupableDocument(document: unknown): document is AnimalDocument {
-  if (!isPlainObject(document)) return false;
-  const hasActivityType = document.activityType !== undefined;
-  const hasActivityId = document.activityId !== undefined;
-  if (hasActivityType !== hasActivityId) return false;
-  if (hasActivityId && !safeId(document.activityId)) return false;
-  if (hasActivityType) {
-    if (
-      document.activityType !== "medical" ||
-      document.kind !== "medical" ||
-      !safeId(document.activityId)
-    )
-      return false;
-    const activity = activityStores.medical.$.peek()[document.activityId];
-    if (!activity || activity.animalId !== document.animalId) return false;
-  }
-
   return (
     isPlainObject(document) &&
+    validMedicalLink(document, activityStores.medical.$.peek()) &&
     safeId(document.id) &&
     safeId(document.animalId) &&
     validInstant(document.createdAt) &&
@@ -926,35 +900,28 @@ export function preferencesForBackup() {
 
   return {
     settings: {
-      language: ["system", "en", "pt-BR"].includes(settings.language)
+      language: oneOf(LANGUAGES, settings.language)
         ? settings.language
         : "system",
       reptileSort: {
-        field: [
-          "name",
-          "commonName",
-          "scientificName",
-          "lastActivity",
-        ].includes(sort?.field)
-          ? sort.field
-          : "name",
-        direction: ["asc", "desc"].includes(sort?.direction)
+        field: oneOf(SORT_FIELDS, sort?.field) ? sort.field : "name",
+        direction: oneOf(SORT_DIRECTIONS, sort?.direction)
           ? sort.direction
           : "asc",
       },
-      reptileView: ["cards", "grid", "list"].includes(settings.reptileView)
+      reptileView: oneOf(VIEW_MODES, settings.reptileView)
         ? settings.reptileView
         : "cards",
     },
     loggingDefaults: {
-      mealMeasure: ["amount", "weight"].includes(defaults.mealMeasure)
+      mealMeasure: oneOf(FEEDING_MEASURES, defaults.mealMeasure)
         ? defaults.mealMeasure
         : "weight",
       frozen: typeof defaults.frozen === "boolean" ? defaults.frozen : false,
-      weightUnit: ["g", "kg", "lb"].includes(defaults.weightUnit)
+      weightUnit: oneOf(WEIGHT_UNITS, defaults.weightUnit)
         ? defaults.weightUnit
         : "g",
-      poopType: ["poop", "urate", "both"].includes(defaults.poopType)
+      poopType: oneOf(DEFECATION_TYPES, defaults.poopType)
         ? defaults.poopType
         : "both",
     },
@@ -1173,22 +1140,26 @@ export async function restoreBackup(file: File): Promise<RestoredBackup> {
 
   staging.create({ intermediates: true });
 
-  const oldPhotos: { uri: string; bytes: Uint8Array }[] = [];
-  const oldDocuments: { document: AnimalDocument; bytes: Uint8Array }[] = [];
+  const previous = new Directory(staging, "previous");
+  const snapshots: { target: File; saved: File; photo: boolean }[] = [];
+  const snapshot = async (uri: string, photo: boolean) => {
+    const target = new File(uri);
+    if (!target.exists) return;
+
+    const saved = new File(previous, `${snapshots.length}-${target.name}`);
+    await target.copy(saved);
+    snapshots.push({ target, saved, photo });
+  };
   const writtenDocumentUris: string[] = [];
 
   try {
-    for (const animal of Object.values(old.animals))
-      if (animal.photo) {
-        const photo = new File(getAnimalPhotoUri(animal.photo));
-        if (photo.exists)
-          oldPhotos.push({ uri: animal.photo, bytes: await photo.bytes() });
-      }
+    previous.create({ intermediates: true });
 
-    for (const document of Object.values(old.documents)) {
-      const bytes = await readAnimalDocumentBytes(document.file);
-      if (bytes) oldDocuments.push({ document, bytes });
-    }
+    for (const animal of Object.values(old.animals))
+      if (animal.photo) await snapshot(getAnimalPhotoUri(animal.photo), true);
+
+    for (const document of Object.values(old.documents))
+      await snapshot(getAnimalDocumentUri(document.file), false);
 
     for (const [id, entry] of Object.entries(documents))
       writtenDocumentUris.push(
@@ -1226,11 +1197,10 @@ export async function restoreBackup(file: File): Promise<RestoredBackup> {
         );
 
         for (const name of activityNames)
-          replaceActivityTable(
-            name,
-            manifest.schemaVersion < 4 && name === "medical"
+          writableTables[name].set(
+            (manifest.schemaVersion < 4 && name === "medical"
               ? {}
-              : (data[name] ?? {}),
+              : (data[name] ?? {})) as Table,
           );
         documents$.set(
           Object.fromEntries(
@@ -1254,9 +1224,10 @@ export async function restoreBackup(file: File): Promise<RestoredBackup> {
 
       if (manifest.scopes.preferences === "present") {
         settings$.set({
+          ...settings$.peek(),
           ...data.settings,
           reptileView:
-            (data.settings?.reptileView as string) === "single"
+            data.settings?.reptileView === LEGACY_SINGLE_VIEW
               ? "cards"
               : data.settings?.reptileView,
         } as never);
@@ -1305,7 +1276,7 @@ export async function restoreBackup(file: File): Promise<RestoredBackup> {
       reminders$.set(old.reminders);
       careSchedules$.set(old.schedules);
       for (const name of activityNames)
-        replaceActivityTable(name, old.activities[name] as Table);
+        writableTables[name].set(old.activities[name] as Table);
     });
 
     resummarizeActivities();
@@ -1322,18 +1293,11 @@ export async function restoreBackup(file: File): Promise<RestoredBackup> {
       } catch {}
     }
 
-    for (const photo of oldPhotos) {
-      const destination = new File(getAnimalPhotoUri(photo.uri));
-      destination.parentDirectory.create({
-        idempotent: true,
-        intermediates: true,
-      });
-      destination.writeSync(photo.bytes);
-      bumpAnimalPhotoRevision(destination.uri);
+    for (const { target, saved, photo } of snapshots) {
+      target.parentDirectory.create({ idempotent: true, intermediates: true });
+      target.writeSync(saved.bytesSync());
+      if (photo) bumpAnimalPhotoRevision(target.uri);
     }
-
-    for (const { document, bytes } of oldDocuments)
-      writeAnimalDocument(document.id, document.extension, bytes);
 
     setLanguage(old.settings.language);
     throw error;

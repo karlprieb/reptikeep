@@ -104,12 +104,19 @@ export function useBackupRestore() {
     return t("backup.animalsSelected", { count: selectedAnimals.length });
   })();
 
+  const contents = (counts: { animals: number; records: number }) => ({
+    animals: t("backup.reptileCount", { count: counts.animals }),
+    records: t("backup.recordCount", { count: counts.records }),
+  });
+
   const successMessage = (restored: RestoredBackup) =>
-    withDocuments(
-      t("backup.success", { ...restored, count: restored.animals }),
-      t("backup.documentsRestored", { count: restored.documents }),
-      restored.documents,
-    );
+    restored.scopes.husbandry === "absent"
+      ? t("backup.preferencesRestored")
+      : withDocuments(
+          t("backup.success", contents(restored)),
+          t("backup.documentsRestored", { count: restored.documents }),
+          restored.documents,
+        );
 
   const exportBackup = async () => {
     setBusy(true);
@@ -172,11 +179,14 @@ export function useBackupRestore() {
         setProgress(undefined);
         setPendingRestore({
           file,
-          summary: withDocuments(
-            t("backup.restoreMessage", { ...summary, count: summary.animals }),
-            t("backup.documentsIncluded", { count: summary.documents }),
-            summary.documents,
-          ),
+          summary:
+            summary.scopes.husbandry === "absent"
+              ? t("backup.restorePreferencesMessage")
+              : withDocuments(
+                  t("backup.restoreMessage", contents(summary)),
+                  t("backup.documentsIncluded", { count: summary.documents }),
+                  summary.documents,
+                ),
         });
       }
     } catch {

@@ -3,6 +3,7 @@ import { zipSync } from "fflate";
 
 import { animals$, type Animal } from "@/state/animal";
 import { reminders$ } from "@/state/reminders";
+import { DEFAULT_LABEL_DEFAULTS, settings$ } from "@/state/settings";
 import { activityStores } from "@/state/activity-stores";
 import { addDocument, documents$, type AnimalDocument } from "@/state/document";
 import {
@@ -76,6 +77,12 @@ jest.mock("expo-file-system", () => {
     }
 
     async bytes() {
+      const bytes = mockFiles.get(this.uri);
+      if (!bytes) throw new Error(`missing file ${this.uri}`);
+      return bytes;
+    }
+
+    bytesSync() {
       const bytes = mockFiles.get(this.uri);
       if (!bytes) throw new Error(`missing file ${this.uri}`);
       return bytes;
@@ -450,6 +457,71 @@ describe("backup restore", () => {
       minute: 30,
       birthdays: true,
     });
+  });
+
+  it("keeps label print settings, which backups do not carry, when restoring preferences", async () => {
+    const letter = { ...DEFAULT_LABEL_DEFAULTS, paper: "letter" as const };
+    settings$.labelDefaults.set(letter);
+    const archive = writeArchive({
+      "manifest.json": json({
+        ...manifest(6, { animals: 0, records: 0, photos: 0, documents: 0 }),
+        scopes: { husbandry: "absent", preferences: "present" },
+      }),
+      "data.json": json({
+        settings: {
+          language: "system",
+          reptileSort: { field: "name", direction: "desc" },
+          reptileView: "single",
+        },
+        loggingDefaults: {
+          mealMeasure: "weight",
+          frozen: false,
+          weightUnit: "g",
+          poopType: "both",
+        },
+        reminders: { hour: 9, minute: 0, birthdays: true },
+        careSchedules: {},
+      }),
+    });
+
+    await restoreBackup(archive);
+
+    expect(settings$.peek()).toMatchObject({
+      reptileSort: { field: "name", direction: "desc" },
+      reptileView: "cards",
+      labelDefaults: letter,
+    });
+  });
+
+  it("puts back a document the backup overwrote when a later step fails, and clears its staging copy", async () => {
+    seed();
+    const replacement = new Uint8Array([...PDF_BYTES, 0x0a]);
+    const archive = writeArchive({
+      "manifest.json": json(
+        manifest(2, { animals: 1, records: 0, photos: 1, documents: 1 }),
+      ),
+      "data.json": json({
+        ...husbandryOnly({
+          [invoice.id]: exportedDocument({ size: replacement.byteLength }),
+        }),
+        animals: {
+          [animal.id]: { ...animal, photo: `photos/${animal.id}.webp` },
+        },
+      }),
+      [`documents/${invoice.id}.pdf`]: replacement,
+      [`photos/${animal.id}.webp`]: WEBP_BYTES,
+    });
+    mockFailCopyDestination = managedAnimalPhotoUri(animal.id);
+
+    await expect(restoreBackup(archive)).rejects.toThrow("copy failed");
+
+    expect(mockFiles.get(invoice.file)).toEqual(PDF_BYTES);
+    expect(mockFiles.get(certificate.file)).toEqual(JPG_BYTES);
+    expect(
+      [...mockFiles.keys()].filter((uri) =>
+        uri.startsWith("file:///cache/reptikeep-backup-"),
+      ),
+    ).toEqual([]);
   });
 
   it("removes documents whose animals the backup replaces", async () => {
