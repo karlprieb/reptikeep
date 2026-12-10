@@ -88,8 +88,10 @@
         devShells.ios-ci = pkgs.mkShellNoCC {
           buildInputs = with pkgs; [
             node
-            cocoapods
             fastlane
+          ]
+          ++ lib.optionals isDarwin [
+            cocoapods
           ];
 
           DO_NOT_TRACK = "1";
